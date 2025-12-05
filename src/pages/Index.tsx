@@ -1,12 +1,231 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
+import { ArrowRight, Shield, Clock, Award, Phone } from "lucide-react";
+import heroImage from "@/assets/hero-mechanic.jpg";
+import { Button } from "@/components/ui/button";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
+import { ServiceCard } from "@/components/services/ServiceCard";
+import { services } from "@/data/services";
 
 const Index = () => {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
+    <div className="min-h-screen bg-background">
+      <Navbar />
+      
+      {/* Hero Section */}
+      <section className="relative pt-20 lg:pt-24 overflow-hidden">
+        <div className="absolute inset-0">
+          <img 
+            src={heroImage} 
+            alt="Professional mechanic with diagnostic tool" 
+            className="w-full h-full object-cover opacity-20"
+          />
+        </div>
+        <div className="absolute inset-0 bg-gradient-hero" />
+        <div className="absolute inset-0 bg-gradient-glow opacity-50" />
+        
+        <div className="relative container mx-auto px-4 py-16 lg:py-24">
+          <div className="max-w-4xl mx-auto text-center space-y-8">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+              className="space-y-4"
+            >
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+                </span>
+                24/7 Emergency Service Available
+              </div>
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight">
+                Expert Mechanics{" "}
+                <span className="text-gradient">At Your Doorstep</span>
+              </h1>
+              <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
+                From emergency roadside assistance to complete auto repairs, our certified technicians bring the garage to you. Fast, reliable, and professional service.
+              </p>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+              className="flex flex-col sm:flex-row items-center justify-center gap-4"
+            >
+              <Button variant="hero" size="xl" asChild>
+                <Link to="/request">
+                  Request Mechanic
+                  <ArrowRight className="w-5 h-5 ml-2" />
+                </Link>
+              </Button>
+              <Button variant="glass" size="xl" asChild>
+                <a href="tel:+1234567890">
+                  <Phone className="w-5 h-5 mr-2" />
+                  Call Now: 24/7
+                </a>
+              </Button>
+            </motion.div>
+          </div>
+        </div>
+
+        {/* Trust Badges */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.4 }}
+          className="relative container mx-auto px-4 pb-16"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-4xl mx-auto">
+            {[
+              { icon: Clock, title: "30 Min Response", desc: "Quick arrival guaranteed" },
+              { icon: Shield, title: "Licensed & Insured", desc: "Certified professionals" },
+              { icon: Award, title: "5-Star Rated", desc: "Trusted by thousands" },
+            ].map((item, idx) => (
+              <div
+                key={idx}
+                className="flex items-center gap-4 p-4 rounded-xl glass"
+              >
+                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <item.icon className="w-6 h-6 text-primary" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-foreground">{item.title}</h3>
+                  <p className="text-sm text-muted-foreground">{item.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+      </section>
+
+      {/* Services Section */}
+      <section className="py-16 lg:py-24 bg-card/50">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-12">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5 }}
+            >
+              <h2 className="text-3xl md:text-4xl font-bold mb-4">
+                Our <span className="text-gradient">Services</span>
+              </h2>
+              <p className="text-muted-foreground max-w-2xl mx-auto">
+                Comprehensive automotive services delivered by certified technicians. 
+                Choose from our range of professional services.
+              </p>
+            </motion.div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {services.map((service, index) => (
+              <ServiceCard key={service.id} {...service} index={index} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works */}
+      <section className="py-16 lg:py-24">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-12">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5 }}
+            >
+              <h2 className="text-3xl md:text-4xl font-bold mb-4">
+                How It <span className="text-gradient">Works</span>
+              </h2>
+              <p className="text-muted-foreground max-w-2xl mx-auto">
+                Getting help is simple. Follow these three easy steps.
+              </p>
+            </motion.div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+            {[
+              {
+                step: "01",
+                title: "Request Service",
+                description: "Fill out our simple form with your car details and service needs. Include your location for quick dispatch.",
+              },
+              {
+                step: "02",
+                title: "Mechanic Assigned",
+                description: "Our admin reviews your request and assigns the best available mechanic. Track them in real-time.",
+              },
+              {
+                step: "03",
+                title: "Service Complete",
+                description: "Your mechanic arrives, fixes the issue, and you're back on the road. Pay securely after completion.",
+              },
+            ].map((item, idx) => (
+              <motion.div
+                key={idx}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: idx * 0.1, duration: 0.5 }}
+                className="relative text-center"
+              >
+                <div className="text-6xl font-extrabold text-primary/10 mb-4">
+                  {item.step}
+                </div>
+                <h3 className="text-xl font-bold mb-2 text-foreground">{item.title}</h3>
+                <p className="text-muted-foreground text-sm">{item.description}</p>
+                {idx < 2 && (
+                  <div className="hidden md:block absolute top-8 left-full w-full h-px bg-gradient-to-r from-primary/50 to-transparent -translate-x-1/2" />
+                )}
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="py-16 lg:py-24 bg-gradient-card">
+        <div className="container mx-auto px-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5 }}
+            className="relative rounded-3xl overflow-hidden"
+          >
+            <div className="absolute inset-0 bg-primary/5" />
+            <div className="relative p-8 lg:p-16 text-center">
+              <h2 className="text-3xl md:text-4xl font-bold mb-4">
+                Need Help <span className="text-gradient">Right Now?</span>
+              </h2>
+              <p className="text-muted-foreground max-w-xl mx-auto mb-8">
+                Don't wait. Our emergency response team is standing by 24/7 to help you get back on the road.
+              </p>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <Button variant="hero" size="xl" asChild>
+                  <Link to="/request?service=emergency">
+                    Emergency Request
+                    <ArrowRight className="w-5 h-5 ml-2" />
+                  </Link>
+                </Button>
+                <Button variant="outline" size="xl" asChild>
+                  <a href="tel:+1234567890">
+                    <Phone className="w-5 h-5 mr-2" />
+                    +1 (234) 567-890
+                  </a>
+                </Button>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      <Footer />
     </div>
   );
 };
