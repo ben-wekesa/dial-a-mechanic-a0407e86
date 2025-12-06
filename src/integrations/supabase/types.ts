@@ -14,16 +14,254 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      mechanic_locations: {
+        Row: {
+          heading: number | null
+          id: string
+          is_tracking: boolean | null
+          latitude: number
+          longitude: number
+          mechanic_id: string
+          request_id: string | null
+          speed: number | null
+          updated_at: string
+        }
+        Insert: {
+          heading?: number | null
+          id?: string
+          is_tracking?: boolean | null
+          latitude: number
+          longitude: number
+          mechanic_id: string
+          request_id?: string | null
+          speed?: number | null
+          updated_at?: string
+        }
+        Update: {
+          heading?: number | null
+          id?: string
+          is_tracking?: boolean | null
+          latitude?: number
+          longitude?: number
+          mechanic_id?: string
+          request_id?: string | null
+          speed?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mechanic_locations_mechanic_id_fkey"
+            columns: ["mechanic_id"]
+            isOneToOne: false
+            referencedRelation: "mechanics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mechanic_locations_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mechanics: {
+        Row: {
+          created_at: string
+          id: string
+          is_available: boolean | null
+          rating: number | null
+          specializations: string[] | null
+          total_jobs: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_available?: boolean | null
+          rating?: number | null
+          specializations?: string[] | null
+          total_jobs?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_available?: boolean | null
+          rating?: number | null
+          specializations?: string[] | null
+          total_jobs?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          email: string | null
+          full_name: string
+          id: string
+          phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          email?: string | null
+          full_name: string
+          id: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          id?: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      service_requests: {
+        Row: {
+          admin_notes: string | null
+          car_make: string
+          car_model: string
+          car_year: number
+          client_email: string
+          client_id: string
+          client_name: string
+          client_phone: string
+          completed_at: string | null
+          created_at: string
+          estimated_cost: number | null
+          final_cost: number | null
+          id: string
+          license_plate: string
+          location_address: string
+          location_lat: number | null
+          location_lng: number | null
+          mechanic_id: string | null
+          problem_description: string
+          service_type: Database["public"]["Enums"]["service_type"]
+          started_at: string | null
+          status: Database["public"]["Enums"]["request_status"]
+          updated_at: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          car_make: string
+          car_model: string
+          car_year: number
+          client_email: string
+          client_id: string
+          client_name: string
+          client_phone: string
+          completed_at?: string | null
+          created_at?: string
+          estimated_cost?: number | null
+          final_cost?: number | null
+          id?: string
+          license_plate: string
+          location_address: string
+          location_lat?: number | null
+          location_lng?: number | null
+          mechanic_id?: string | null
+          problem_description: string
+          service_type: Database["public"]["Enums"]["service_type"]
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["request_status"]
+          updated_at?: string
+        }
+        Update: {
+          admin_notes?: string | null
+          car_make?: string
+          car_model?: string
+          car_year?: number
+          client_email?: string
+          client_id?: string
+          client_name?: string
+          client_phone?: string
+          completed_at?: string | null
+          created_at?: string
+          estimated_cost?: number | null
+          final_cost?: number | null
+          id?: string
+          license_plate?: string
+          location_address?: string
+          location_lat?: number | null
+          location_lng?: number | null
+          mechanic_id?: string | null
+          problem_description?: string
+          service_type?: Database["public"]["Enums"]["service_type"]
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["request_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_requests_mechanic_id_fkey"
+            columns: ["mechanic_id"]
+            isOneToOne: false
+            referencedRelation: "mechanics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_user_role: {
+        Args: { _user_id: string }
+        Returns: Database["public"]["Enums"]["app_role"]
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "mechanic" | "client"
+      request_status:
+        | "pending"
+        | "approved"
+        | "assigned"
+        | "in_progress"
+        | "completed"
+        | "cancelled"
+      service_type: "emergency_rescue" | "repair_at_home" | "normal_service"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +388,17 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "mechanic", "client"],
+      request_status: [
+        "pending",
+        "approved",
+        "assigned",
+        "in_progress",
+        "completed",
+        "cancelled",
+      ],
+      service_type: ["emergency_rescue", "repair_at_home", "normal_service"],
+    },
   },
 } as const
