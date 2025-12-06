@@ -1,39 +1,57 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Wrench, Mail, Lock, User, ArrowRight, Loader2 } from "lucide-react";
+import { Wrench, Mail, Lock, User, ArrowRight, Loader2, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
+  const { signIn, signUp, role } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [loginData, setLoginData] = useState({ email: "", password: "" });
   const [signupData, setSignupData] = useState({
     name: "",
     email: "",
+    phone: "",
     password: "",
     confirmPassword: "",
   });
+
+  const from = (location.state as any)?.from?.pathname || "/";
+
+  const getRedirectPath = (userRole: string | null) => {
+    if (userRole === "admin") return "/admin";
+    if (userRole === "mechanic") return "/mechanic";
+    return from === "/login" ? "/" : from;
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     
-    // Simulate login
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    
-    setIsLoading(false);
-    toast({
-      title: "Login Successful",
-      description: "Welcome back to Dial A Mechanic!",
-    });
-    navigate("/");
+    try {
+      await signIn(loginData.email, loginData.password);
+      // Small delay to let role fetch complete
+      setTimeout(() => {
+        navigate(getRedirectPath(role));
+      }, 500);
+    } catch (error: any) {
+      toast({
+        title: "Login Failed",
+        description: error.message || "Invalid email or password",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleSignup = async (e: React.FormEvent) => {
@@ -50,15 +68,18 @@ export default function Login() {
     
     setIsLoading(true);
     
-    // Simulate signup
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    
-    setIsLoading(false);
-    toast({
-      title: "Account Created",
-      description: "Welcome to Dial A Mechanic!",
-    });
-    navigate("/");
+    try {
+      await signUp(signupData.email, signupData.password, signupData.name, signupData.phone);
+      navigate("/");
+    } catch (error: any) {
+      toast({
+        title: "Signup Failed",
+        description: error.message || "Could not create account",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -71,7 +92,6 @@ export default function Login() {
         animate={{ opacity: 1, y: 0 }}
         className="relative w-full max-w-md"
       >
-        {/* Logo */}
         <div className="flex items-center justify-center gap-3 mb-8">
           <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center shadow-glow">
             <Wrench className="w-6 h-6 text-primary-foreground" />
@@ -84,12 +104,12 @@ export default function Login() {
 
         <Card variant="elevated" className="backdrop-blur">
           <Tabs defaultValue="login">
-            <CardHeader className="pb-4">
+            <div className="p-6 pb-4">
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="login">Login</TabsTrigger>
                 <TabsTrigger value="signup">Sign Up</TabsTrigger>
               </TabsList>
-            </CardHeader>
+            </div>
 
             <TabsContent value="login">
               <form onSubmit={handleLogin}>
@@ -124,19 +144,11 @@ export default function Login() {
                       />
                     </div>
                   </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <Link to="#" className="text-primary hover:underline">
-                      Forgot password?
-                    </Link>
-                  </div>
                   <Button type="submit" variant="hero" className="w-full" disabled={isLoading}>
                     {isLoading ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
                     ) : (
-                      <>
-                        Login
-                        <ArrowRight className="w-4 h-4 ml-2" />
-                      </>
+                      <>Login <ArrowRight className="w-4 h-4 ml-2" /></>
                     )}
                   </Button>
                 </CardContent>
@@ -176,6 +188,20 @@ export default function Login() {
                     </div>
                   </div>
                   <div className="space-y-2">
+                    <Label htmlFor="signup-phone">Phone</Label>
+                    <div className="relative">
+                      <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input
+                        id="signup-phone"
+                        type="tel"
+                        placeholder="+1 234 567 890"
+                        className="pl-10"
+                        value={signupData.phone}
+                        onChange={(e) => setSignupData({ ...signupData, phone: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
                     <Label htmlFor="signup-password">Password</Label>
                     <div className="relative">
                       <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -187,6 +213,7 @@ export default function Login() {
                         value={signupData.password}
                         onChange={(e) => setSignupData({ ...signupData, password: e.target.value })}
                         required
+                        minLength={6}
                       />
                     </div>
                   </div>
@@ -209,10 +236,7 @@ export default function Login() {
                     {isLoading ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
                     ) : (
-                      <>
-                        Create Account
-                        <ArrowRight className="w-4 h-4 ml-2" />
-                      </>
+                      <>Create Account <ArrowRight className="w-4 h-4 ml-2" /></>
                     )}
                   </Button>
                 </CardContent>
@@ -222,9 +246,7 @@ export default function Login() {
         </Card>
 
         <p className="text-center text-sm text-muted-foreground mt-6">
-          <Link to="/" className="text-primary hover:underline">
-            ← Back to Home
-          </Link>
+          <Link to="/" className="text-primary hover:underline">← Back to Home</Link>
         </p>
       </motion.div>
     </div>
