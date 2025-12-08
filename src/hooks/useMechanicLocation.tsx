@@ -23,7 +23,7 @@ export function useMechanicLocation(requestId?: string) {
         .from("mechanics")
         .select("id")
         .eq("user_id", user.id)
-        .single();
+        .maybeSingle();
 
       if (data) {
         setMechanicId(data.id);
@@ -32,7 +32,7 @@ export function useMechanicLocation(requestId?: string) {
     getMechanicId();
   }, [user, isMechanic]);
 
-  // Subscribe to real-time location updates for clients
+  // Subscribe to real-time location updates for clients (when requestId is provided)
   useEffect(() => {
     if (!requestId || isMechanic) return;
 
@@ -59,7 +59,7 @@ export function useMechanicLocation(requestId?: string) {
       .from("mechanic_locations")
       .select("*")
       .eq("request_id", requestId)
-      .single()
+      .maybeSingle()
       .then(({ data }) => {
         if (data) setLocation(data);
       });
@@ -68,6 +68,41 @@ export function useMechanicLocation(requestId?: string) {
       supabase.removeChannel(channel);
     };
   }, [requestId, isMechanic]);
+
+  // Subscribe to location updates for a specific request (called manually by client)
+  const subscribeToLocation = useCallback((reqId: string) => {
+    const channel = supabase
+      .channel(`mechanic-location-sub-${reqId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "mechanic_locations",
+          filter: `request_id=eq.${reqId}`,
+        },
+        (payload) => {
+          if (payload.eventType === "INSERT" || payload.eventType === "UPDATE") {
+            setLocation(payload.new as MechanicLocation);
+          }
+        }
+      )
+      .subscribe();
+
+    // Fetch initial location
+    supabase
+      .from("mechanic_locations")
+      .select("*")
+      .eq("request_id", reqId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) setLocation(data);
+      });
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   // Start tracking location (for mechanics)
   const startTracking = useCallback(async (activeRequestId: string) => {
@@ -151,9 +186,11 @@ export function useMechanicLocation(requestId?: string) {
 
   return {
     location,
+    mechanicLocation: location, // Alias for backward compatibility
     isTracking,
     startTracking,
     stopTracking,
     mechanicId,
+    subscribeToLocation,
   };
 }
