@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { 
   Clock, 
@@ -8,83 +9,210 @@ import {
   Car, 
   Phone,
   Wrench,
-  Navigation
+  Navigation,
+  Loader2,
+  AlertCircle,
+  XCircle
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { LeafletMap } from "@/components/map/LeafletMap";
+import { useAuth } from "@/hooks/useAuth";
+import { useServiceRequests } from "@/hooks/useServiceRequests";
+import { useMechanicLocation } from "@/hooks/useMechanicLocation";
+import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 
-// Mock data for demonstration
-const mockOrders = [
-  {
-    id: "ORD-001",
-    serviceType: "Emergency Rescue",
-    status: "in-progress",
-    statusLabel: "In Progress",
-    vehicle: { make: "Toyota", model: "Camry", year: "2020", plate: "ABC-1234" },
-    location: "123 Main Street, Downtown",
-    createdAt: "2024-01-15 14:30",
-    mechanic: {
-      name: "Mike Johnson",
-      phone: "+1 234 567 890",
-      rating: 4.9,
-      eta: "10 minutes",
-      location: { lat: 40.7128, lng: -74.006 },
-    },
-  },
-  {
-    id: "ORD-002",
-    serviceType: "Regular Service",
-    status: "pending",
-    statusLabel: "Pending Approval",
-    vehicle: { make: "Honda", model: "Civic", year: "2019", plate: "XYZ-5678" },
-    location: "456 Oak Avenue, Midtown",
-    createdAt: "2024-01-15 10:00",
-    mechanic: null,
-  },
-  {
-    id: "ORD-003",
-    serviceType: "Tire Service",
-    status: "completed",
-    statusLabel: "Completed",
-    vehicle: { make: "Ford", model: "F-150", year: "2021", plate: "DEF-9012" },
-    location: "789 Pine Road, Uptown",
-    createdAt: "2024-01-14 16:45",
-    mechanic: {
-      name: "Sarah Williams",
-      phone: "+1 345 678 901",
-      rating: 4.8,
-      eta: null,
-      location: null,
-    },
-  },
-];
+type RequestStatus = Database["public"]["Enums"]["request_status"];
+type ServiceRequest = Database["public"]["Tables"]["service_requests"]["Row"];
 
-const statusConfig = {
-  pending: { variant: "pending" as const, icon: Clock },
-  approved: { variant: "warning" as const, icon: CheckCircle },
-  assigned: { variant: "inProgress" as const, icon: User },
-  "in-progress": { variant: "inProgress" as const, icon: Wrench },
-  completed: { variant: "completed" as const, icon: CheckCircle },
+const statusConfig: Record<RequestStatus, { variant: "pending" | "warning" | "inProgress" | "completed" | "destructive"; icon: React.ElementType }> = {
+  pending: { variant: "pending", icon: Clock },
+  approved: { variant: "warning", icon: CheckCircle },
+  assigned: { variant: "inProgress", icon: User },
+  in_progress: { variant: "inProgress", icon: Wrench },
+  completed: { variant: "completed", icon: CheckCircle },
+  cancelled: { variant: "destructive", icon: XCircle },
 };
 
-const statusSteps = ["Pending", "Approved", "Mechanic Assigned", "In Progress", "Completed"];
+const statusSteps = ["Pending", "Approved", "Assigned", "In Progress", "Completed"];
 
-function getStepIndex(status: string) {
-  const mapping: Record<string, number> = {
+function getStepIndex(status: RequestStatus): number {
+  const mapping: Record<RequestStatus, number> = {
     pending: 0,
     approved: 1,
     assigned: 2,
-    "in-progress": 3,
+    in_progress: 3,
     completed: 4,
+    cancelled: -1,
   };
   return mapping[status] ?? 0;
 }
 
+function getStatusLabel(status: RequestStatus): string {
+  const labels: Record<RequestStatus, string> = {
+    pending: "Pending Approval",
+    approved: "Approved",
+    assigned: "Mechanic Assigned",
+    in_progress: "In Progress",
+    completed: "Completed",
+    cancelled: "Cancelled",
+  };
+  return labels[status];
+}
+
+function getServiceTypeLabel(type: string): string {
+  const labels: Record<string, string> = {
+    emergency_rescue: "Emergency Rescue",
+    repair_at_home: "Repair at Home",
+    normal_service: "Normal Service",
+  };
+  return labels[type] || type;
+}
+
 export default function OrderStatus() {
-  const [selectedOrder, setSelectedOrder] = useState(mockOrders[0]);
+  const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
+  const { requests, isLoading } = useServiceRequests();
+  const [selectedOrder, setSelectedOrder] = useState<ServiceRequest | null>(null);
+  const [mechanicProfile, setMechanicProfile] = useState<{ full_name: string; phone: string } | null>(null);
+  const [mechanicRating, setMechanicRating] = useState<number | null>(null);
+  
+  const { mechanicLocation, subscribeToLocation } = useMechanicLocation();
+
+  // Set first order as selected when loaded
+  useEffect(() => {
+    if (requests.length > 0 && !selectedOrder) {
+      setSelectedOrder(requests[0]);
+    }
+  }, [requests, selectedOrder]);
+
+  // Subscribe to real-time updates for orders
+  useEffect(() => {
+    if (!user) return;
+
+    const channel = supabase
+      .channel('order-status-updates')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'service_requests',
+          filter: `client_id=eq.${user.id}`,
+        },
+        (payload) => {
+          if (payload.new && selectedOrder?.id === (payload.new as ServiceRequest).id) {
+            setSelectedOrder(payload.new as ServiceRequest);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user, selectedOrder?.id]);
+
+  // Fetch mechanic profile when order has mechanic assigned
+  useEffect(() => {
+    const fetchMechanicInfo = async () => {
+      if (!selectedOrder?.mechanic_id) {
+        setMechanicProfile(null);
+        setMechanicRating(null);
+        return;
+      }
+
+      // Get mechanic info
+      const { data: mechanic } = await supabase
+        .from('mechanics')
+        .select('user_id, rating')
+        .eq('id', selectedOrder.mechanic_id)
+        .maybeSingle();
+
+      if (mechanic) {
+        setMechanicRating(mechanic.rating);
+        
+        // Get profile
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('full_name, phone')
+          .eq('id', mechanic.user_id)
+          .maybeSingle();
+
+        if (profile) {
+          setMechanicProfile(profile);
+        }
+      }
+    };
+
+    fetchMechanicInfo();
+  }, [selectedOrder?.mechanic_id]);
+
+  // Subscribe to mechanic location updates
+  useEffect(() => {
+    if (selectedOrder?.status === 'in_progress' && selectedOrder?.id) {
+      const unsubscribe = subscribeToLocation(selectedOrder.id);
+      return unsubscribe;
+    }
+  }, [selectedOrder?.status, selectedOrder?.id, subscribeToLocation]);
+
+  if (authLoading || isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <main className="pt-24 pb-16">
+          <div className="container mx-auto px-4">
+            <div className="max-w-md mx-auto text-center">
+              <AlertCircle className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+              <h1 className="text-2xl font-bold mb-2">Login Required</h1>
+              <p className="text-muted-foreground mb-6">
+                Please login to view your service orders.
+              </p>
+              <Button onClick={() => navigate("/login")}>
+                Login
+              </Button>
+            </div>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (requests.length === 0) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <main className="pt-24 pb-16">
+          <div className="container mx-auto px-4">
+            <div className="max-w-md mx-auto text-center">
+              <Wrench className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+              <h1 className="text-2xl font-bold mb-2">No Orders Yet</h1>
+              <p className="text-muted-foreground mb-6">
+                You haven't made any service requests yet.
+              </p>
+              <Button onClick={() => navigate("/request")}>
+                Request a Mechanic
+              </Button>
+            </div>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -113,14 +241,14 @@ export default function OrderStatus() {
               className="space-y-4"
             >
               <h2 className="font-semibold text-lg">Your Orders</h2>
-              {mockOrders.map((order) => {
-                const StatusIcon = statusConfig[order.status as keyof typeof statusConfig]?.icon || Clock;
+              {requests.map((order) => {
+                const StatusIcon = statusConfig[order.status]?.icon || Clock;
                 return (
                   <Card
                     key={order.id}
-                    variant={selectedOrder.id === order.id ? "elevated" : "default"}
+                    variant={selectedOrder?.id === order.id ? "elevated" : "default"}
                     className={`cursor-pointer transition-all ${
-                      selectedOrder.id === order.id ? "border-primary/50" : ""
+                      selectedOrder?.id === order.id ? "border-primary/50" : ""
                     }`}
                     onClick={() => setSelectedOrder(order)}
                   >
@@ -129,15 +257,15 @@ export default function OrderStatus() {
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
                             <span className="font-mono text-sm text-muted-foreground">
-                              {order.id}
+                              {order.id.slice(0, 8)}
                             </span>
-                            <Badge variant={statusConfig[order.status as keyof typeof statusConfig]?.variant}>
-                              {order.statusLabel}
+                            <Badge variant={statusConfig[order.status]?.variant}>
+                              {getStatusLabel(order.status)}
                             </Badge>
                           </div>
-                          <h3 className="font-medium">{order.serviceType}</h3>
+                          <h3 className="font-medium">{getServiceTypeLabel(order.service_type)}</h3>
                           <p className="text-sm text-muted-foreground">
-                            {order.vehicle.make} {order.vehicle.model}
+                            {order.car_make} {order.car_model}
                           </p>
                         </div>
                         <StatusIcon className="w-5 h-5 text-muted-foreground" />
@@ -149,164 +277,200 @@ export default function OrderStatus() {
             </motion.div>
 
             {/* Order Details */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="lg:col-span-2 space-y-6"
-            >
-              {/* Progress Tracker */}
-              <Card variant="elevated">
-                <CardHeader>
-                  <CardTitle>Order Progress</CardTitle>
-                  <CardDescription>
-                    Order {selectedOrder.id} • Created {selectedOrder.createdAt}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-center justify-between relative">
-                    <div className="absolute top-4 left-0 right-0 h-0.5 bg-border" />
-                    <div
-                      className="absolute top-4 left-0 h-0.5 bg-primary transition-all duration-500"
-                      style={{
-                        width: `${(getStepIndex(selectedOrder.status) / (statusSteps.length - 1)) * 100}%`,
-                      }}
-                    />
-                    {statusSteps.map((step, idx) => {
-                      const isActive = idx <= getStepIndex(selectedOrder.status);
-                      const isCurrent = idx === getStepIndex(selectedOrder.status);
-                      return (
-                        <div key={step} className="relative flex flex-col items-center z-10">
-                          <div
-                            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
-                              isActive
-                                ? "bg-primary text-primary-foreground"
-                                : "bg-muted text-muted-foreground"
-                            } ${isCurrent ? "ring-4 ring-primary/20" : ""}`}
-                          >
-                            {isActive ? (
-                              <CheckCircle className="w-4 h-4" />
-                            ) : (
-                              <span className="text-xs font-medium">{idx + 1}</span>
-                            )}
-                          </div>
-                          <span
-                            className={`mt-2 text-xs font-medium text-center max-w-[80px] ${
-                              isActive ? "text-foreground" : "text-muted-foreground"
-                            }`}
-                          >
-                            {step}
-                          </span>
+            {selectedOrder && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2 }}
+                className="lg:col-span-2 space-y-6"
+              >
+                {/* Progress Tracker */}
+                {selectedOrder.status !== 'cancelled' && (
+                  <Card variant="elevated">
+                    <CardHeader>
+                      <CardTitle>Order Progress</CardTitle>
+                      <CardDescription>
+                        Order {selectedOrder.id.slice(0, 8)} • Created {new Date(selectedOrder.created_at).toLocaleString()}
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="flex items-center justify-between relative">
+                        <div className="absolute top-4 left-0 right-0 h-0.5 bg-border" />
+                        <div
+                          className="absolute top-4 left-0 h-0.5 bg-primary transition-all duration-500"
+                          style={{
+                            width: `${(getStepIndex(selectedOrder.status) / (statusSteps.length - 1)) * 100}%`,
+                          }}
+                        />
+                        {statusSteps.map((step, idx) => {
+                          const isActive = idx <= getStepIndex(selectedOrder.status);
+                          const isCurrent = idx === getStepIndex(selectedOrder.status);
+                          return (
+                            <div key={step} className="relative flex flex-col items-center z-10">
+                              <div
+                                className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
+                                  isActive
+                                    ? "bg-primary text-primary-foreground"
+                                    : "bg-muted text-muted-foreground"
+                                } ${isCurrent ? "ring-4 ring-primary/20" : ""}`}
+                              >
+                                {isActive ? (
+                                  <CheckCircle className="w-4 h-4" />
+                                ) : (
+                                  <span className="text-xs font-medium">{idx + 1}</span>
+                                )}
+                              </div>
+                              <span
+                                className={`mt-2 text-xs font-medium text-center max-w-[80px] ${
+                                  isActive ? "text-foreground" : "text-muted-foreground"
+                                }`}
+                              >
+                                {step}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Cancelled Status */}
+                {selectedOrder.status === 'cancelled' && (
+                  <Card variant="elevated" className="border-destructive/50">
+                    <CardContent className="p-6">
+                      <div className="flex items-center gap-4">
+                        <XCircle className="w-12 h-12 text-destructive" />
+                        <div>
+                          <h3 className="font-semibold text-lg">Order Cancelled</h3>
+                          <p className="text-muted-foreground">
+                            This order has been cancelled.
+                          </p>
                         </div>
-                      );
-                    })}
-                  </div>
-                </CardContent>
-              </Card>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
 
-              {/* Details Grid */}
-              <div className="grid sm:grid-cols-2 gap-4">
-                {/* Vehicle Info */}
+                {/* Details Grid */}
+                <div className="grid sm:grid-cols-2 gap-4">
+                  {/* Vehicle Info */}
+                  <Card variant="glass">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-base flex items-center gap-2">
+                        <Car className="w-4 h-4 text-primary" />
+                        Vehicle
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Make</span>
+                        <span>{selectedOrder.car_make}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Model</span>
+                        <span>{selectedOrder.car_model}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Year</span>
+                        <span>{selectedOrder.car_year}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Plate</span>
+                        <span className="font-mono">{selectedOrder.license_plate}</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Location */}
+                  <Card variant="glass">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-base flex items-center gap-2">
+                        <MapPin className="w-4 h-4 text-primary" />
+                        Location
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-sm text-muted-foreground mb-3">
+                        {selectedOrder.location_address}
+                      </p>
+                      {selectedOrder.location_lat && selectedOrder.location_lng && (
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="w-full"
+                          onClick={() => window.open(`https://www.google.com/maps?q=${selectedOrder.location_lat},${selectedOrder.location_lng}`, '_blank')}
+                        >
+                          <Navigation className="w-4 h-4 mr-2" />
+                          Open in Maps
+                        </Button>
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Mechanic Info */}
+                {mechanicProfile && (
+                  <Card variant="elevated">
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <User className="w-5 h-5 text-primary" />
+                        Assigned Mechanic
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="flex items-center gap-4">
+                        <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+                          <User className="w-8 h-8 text-primary" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-lg">{mechanicProfile.full_name}</h3>
+                          <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                            {mechanicRating && <span>★ {mechanicRating.toFixed(1)} Rating</span>}
+                          </div>
+                        </div>
+                        {mechanicProfile.phone && (
+                          <Button variant="outline" asChild>
+                            <a href={`tel:${mechanicProfile.phone}`}>
+                              <Phone className="w-4 h-4 mr-2" />
+                              Call
+                            </a>
+                          </Button>
+                        )}
+                      </div>
+
+                      {/* Real-time Map */}
+                      {selectedOrder.status === 'in_progress' && selectedOrder.location_lat && selectedOrder.location_lng && (
+                        <div className="mt-4 rounded-xl overflow-hidden border border-border">
+                          <LeafletMap
+                            className="h-[250px]"
+                            center={[selectedOrder.location_lat, selectedOrder.location_lng]}
+                            clientPosition={[selectedOrder.location_lat, selectedOrder.location_lng]}
+                            mechanicPosition={mechanicLocation ? [mechanicLocation.latitude, mechanicLocation.longitude] : undefined}
+                            showRoute={!!mechanicLocation}
+                          />
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Problem Description */}
                 <Card variant="glass">
                   <CardHeader className="pb-3">
                     <CardTitle className="text-base flex items-center gap-2">
-                      <Car className="w-4 h-4 text-primary" />
-                      Vehicle
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Make</span>
-                      <span>{selectedOrder.vehicle.make}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Model</span>
-                      <span>{selectedOrder.vehicle.model}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Year</span>
-                      <span>{selectedOrder.vehicle.year}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Plate</span>
-                      <span className="font-mono">{selectedOrder.vehicle.plate}</span>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Location */}
-                <Card variant="glass">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <MapPin className="w-4 h-4 text-primary" />
-                      Location
+                      <Wrench className="w-4 h-4 text-primary" />
+                      Problem Description
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <p className="text-sm text-muted-foreground mb-3">
-                      {selectedOrder.location}
+                    <p className="text-sm text-muted-foreground">
+                      {selectedOrder.problem_description}
                     </p>
-                    <Button variant="outline" size="sm" className="w-full">
-                      <Navigation className="w-4 h-4 mr-2" />
-                      Open in Maps
-                    </Button>
                   </CardContent>
                 </Card>
-              </div>
-
-              {/* Mechanic Info */}
-              {selectedOrder.mechanic && (
-                <Card variant="elevated">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <User className="w-5 h-5 text-primary" />
-                      Assigned Mechanic
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex items-center gap-4">
-                      <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-                        <User className="w-8 h-8 text-primary" />
-                      </div>
-                      <div className="flex-1">
-                        <h3 className="font-semibold text-lg">{selectedOrder.mechanic.name}</h3>
-                        <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                          <span>★ {selectedOrder.mechanic.rating} Rating</span>
-                          {selectedOrder.mechanic.eta && (
-                            <span className="text-primary font-medium">
-                              ETA: {selectedOrder.mechanic.eta}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <Button variant="outline" asChild>
-                        <a href={`tel:${selectedOrder.mechanic.phone}`}>
-                          <Phone className="w-4 h-4 mr-2" />
-                          Call
-                        </a>
-                      </Button>
-                    </div>
-
-                    {/* Map Placeholder */}
-                    {selectedOrder.status === "in-progress" && selectedOrder.mechanic.location && (
-                      <div className="mt-4 rounded-xl overflow-hidden border border-border">
-                        <div className="h-48 bg-muted flex items-center justify-center">
-                          <div className="text-center">
-                            <MapPin className="w-8 h-8 text-primary mx-auto mb-2" />
-                            <p className="text-sm text-muted-foreground">
-                              Real-time map tracking
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              Connect backend to enable
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              )}
-            </motion.div>
+              </motion.div>
+            )}
           </div>
         </div>
       </main>

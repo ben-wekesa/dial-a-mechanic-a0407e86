@@ -1,11 +1,20 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Wrench, Phone, MapPin, User } from "lucide-react";
+import { Menu, X, Wrench, Phone, User, LogOut, LayoutDashboard, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
-const navLinks = [
+const publicNavLinks = [
   { href: "/", label: "Services" },
   { href: "/request", label: "Request Mechanic" },
   { href: "/orders", label: "Track Orders" },
@@ -14,6 +23,25 @@ const navLinks = [
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, profile, role, signOut, loading } = useAuth();
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/");
+  };
+
+  const getDashboardLink = () => {
+    if (role === "admin") return "/admin";
+    if (role === "mechanic") return "/mechanic";
+    return "/orders";
+  };
+
+  const getDashboardLabel = () => {
+    if (role === "admin") return "Admin Dashboard";
+    if (role === "mechanic") return "Mechanic Dashboard";
+    return "My Orders";
+  };
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 glass-strong">
@@ -35,7 +63,7 @@ export function Navbar() {
 
           {/* Desktop Navigation */}
           <div className="hidden lg:flex items-center gap-1">
-            {navLinks.map((link) => (
+            {publicNavLinks.map((link) => (
               <Link
                 key={link.href}
                 to={link.href}
@@ -49,16 +77,68 @@ export function Navbar() {
                 {link.label}
               </Link>
             ))}
+            
+            {/* Role-specific dashboard link */}
+            {user && (role === "admin" || role === "mechanic") && (
+              <Link
+                to={getDashboardLink()}
+                className={cn(
+                  "px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200",
+                  location.pathname.startsWith(getDashboardLink())
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                )}
+              >
+                {getDashboardLabel()}
+              </Link>
+            )}
           </div>
 
           {/* Desktop Actions */}
           <div className="hidden lg:flex items-center gap-3">
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/login">
-                <User className="w-4 h-4 mr-2" />
-                Login
-              </Link>
-            </Button>
+            {loading ? (
+              <div className="w-8 h-8 rounded-full bg-muted animate-pulse" />
+            ) : user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className="gap-2">
+                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                      <User className="w-4 h-4 text-primary" />
+                    </div>
+                    <span className="max-w-[100px] truncate">
+                      {profile?.full_name || "User"}
+                    </span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuLabel>
+                    <div className="flex flex-col">
+                      <span>{profile?.full_name || "User"}</span>
+                      <span className="text-xs text-muted-foreground font-normal">
+                        {profile?.email || user.email}
+                      </span>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => navigate(getDashboardLink())}>
+                    <LayoutDashboard className="w-4 h-4 mr-2" />
+                    {getDashboardLabel()}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleSignOut} className="text-destructive">
+                    <LogOut className="w-4 h-4 mr-2" />
+                    Sign Out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button variant="ghost" size="sm" asChild>
+                <Link to="/login">
+                  <User className="w-4 h-4 mr-2" />
+                  Login
+                </Link>
+              </Button>
+            )}
             <Button variant="hero" size="sm" asChild>
               <a href="tel:+1234567890">
                 <Phone className="w-4 h-4 mr-2" />
@@ -87,7 +167,7 @@ export function Navbar() {
             className="lg:hidden border-t border-border bg-background"
           >
             <div className="container mx-auto px-4 py-4 flex flex-col gap-2">
-              {navLinks.map((link) => (
+              {publicNavLinks.map((link) => (
                 <Link
                   key={link.href}
                   to={link.href}
@@ -102,13 +182,43 @@ export function Navbar() {
                   {link.label}
                 </Link>
               ))}
+              
+              {/* Role-specific dashboard link for mobile */}
+              {user && (role === "admin" || role === "mechanic") && (
+                <Link
+                  to={getDashboardLink()}
+                  onClick={() => setIsOpen(false)}
+                  className={cn(
+                    "px-4 py-3 rounded-lg text-sm font-medium transition-all",
+                    location.pathname.startsWith(getDashboardLink())
+                      ? "bg-primary/10 text-primary"
+                      : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                  )}
+                >
+                  {getDashboardLabel()}
+                </Link>
+              )}
+              
               <div className="flex flex-col gap-2 pt-2 border-t border-border mt-2">
-                <Button variant="ghost" asChild>
-                  <Link to="/login" onClick={() => setIsOpen(false)}>
-                    <User className="w-4 h-4 mr-2" />
-                    Login
-                  </Link>
-                </Button>
+                {user ? (
+                  <>
+                    <div className="px-4 py-2">
+                      <p className="font-medium">{profile?.full_name || "User"}</p>
+                      <p className="text-sm text-muted-foreground">{profile?.email || user.email}</p>
+                    </div>
+                    <Button variant="ghost" onClick={handleSignOut}>
+                      <LogOut className="w-4 h-4 mr-2" />
+                      Sign Out
+                    </Button>
+                  </>
+                ) : (
+                  <Button variant="ghost" asChild>
+                    <Link to="/login" onClick={() => setIsOpen(false)}>
+                      <User className="w-4 h-4 mr-2" />
+                      Login
+                    </Link>
+                  </Button>
+                )}
                 <Button variant="hero" asChild>
                   <a href="tel:+1234567890">
                     <Phone className="w-4 h-4 mr-2" />

@@ -12,7 +12,8 @@ import {
   Loader2,
   Siren,
   Home,
-  Wrench
+  Wrench,
+  LogIn
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,34 +23,62 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { serviceTypes } from "@/data/services";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { useServiceRequests } from "@/hooks/useServiceRequests";
+import type { Database } from "@/integrations/supabase/types";
 
-const serviceTypeIcons: Record<string, React.ElementType> = {
-  emergency: Siren,
-  "home-repair": Home,
-  "regular-service": Wrench,
-};
+type ServiceType = Database["public"]["Enums"]["service_type"];
+
+const serviceTypes: { value: ServiceType; label: string }[] = [
+  { value: "emergency_rescue", label: "Emergency Rescue" },
+  { value: "repair_at_home", label: "Repair at Home" },
+  { value: "normal_service", label: "Normal Service" },
+];
 
 export default function RequestService() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user, profile, loading: authLoading } = useAuth();
+  const { createRequest } = useServiceRequests();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [createdRequestId, setCreatedRequestId] = useState<string | null>(null);
+  const [locationCoords, setLocationCoords] = useState<{ lat: number; lng: number } | null>(null);
+
+  const getInitialServiceType = (): ServiceType => {
+    const param = searchParams.get("service");
+    if (param === "emergency") return "emergency_rescue";
+    if (param === "home-repair") return "repair_at_home";
+    if (param === "regular-service") return "normal_service";
+    return "normal_service";
+  };
 
   const [formData, setFormData] = useState({
-    serviceType: searchParams.get("service") || "",
+    serviceType: getInitialServiceType(),
     carMake: "",
     carModel: "",
     carYear: "",
     licensePlate: "",
     location: "",
-    name: "",
-    phone: "",
-    email: "",
+    name: profile?.full_name || "",
+    phone: profile?.phone || "",
+    email: profile?.email || "",
     description: "",
   });
+
+  // Update form when profile loads
+  useEffect(() => {
+    if (profile) {
+      setFormData(prev => ({
+        ...prev,
+        name: profile.full_name || prev.name,
+        phone: profile.phone || prev.phone,
+        email: profile.email || prev.email,
+      }));
+    }
+  }, [profile]);
 
   const handleChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -60,6 +89,7 @@ export default function RequestService() {
       navigator.geolocation.getCurrentPosition(
         (position) => {
           const { latitude, longitude } = position.coords;
+          setLocationCoords({ lat: latitude, lng: longitude });
           handleChange("location", `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`);
           toast({
             title: "Location detected",
@@ -79,19 +109,64 @@ export default function RequestService() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!user) {
+      toast({
+        title: "Login Required",
+        description: "Please login to submit a service request.",
+        variant: "destructive",
+      });
+      navigate("/login");
+      return;
+    }
+
     setIsSubmitting(true);
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+    try {
+      const requestData = {
+        client_id: user.id,
+        client_name: formData.name,
+        client_email: formData.email,
+        client_phone: formData.phone,
+        service_type: formData.serviceType,
+        car_make: formData.carMake,
+        car_model: formData.carModel,
+        car_year: parseInt(formData.carYear),
+        license_plate: formData.licensePlate,
+        location_address: formData.location,
+        location_lat: locationCoords?.lat || null,
+        location_lng: locationCoords?.lng || null,
+        problem_description: formData.description,
+      };
 
-    setIsSubmitting(false);
-    setIsSuccess(true);
-
-    toast({
-      title: "Request Submitted!",
-      description: "We'll contact you shortly to confirm your service.",
-    });
+      const newRequest = await createRequest.mutateAsync(requestData);
+      
+      if (newRequest) {
+        setCreatedRequestId(newRequest.id);
+        setIsSuccess(true);
+        toast({
+          title: "Request Submitted!",
+          description: "We'll contact you shortly to confirm your service.",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Submission Failed",
+        description: "There was an error submitting your request. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   if (isSuccess) {
     return (
@@ -145,6 +220,26 @@ export default function RequestService() {
                 Fill out the form below and we'll dispatch a qualified mechanic to your location.
               </p>
             </motion.div>
+
+            {!user && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mb-6"
+              >
+                <Card variant="glass" className="border-primary/20">
+                  <CardContent className="p-4 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <LogIn className="w-5 h-5 text-primary" />
+                      <p className="text-sm">Login to auto-fill your details and track your orders</p>
+                    </div>
+                    <Button variant="outline" size="sm" onClick={() => navigate("/login")}>
+                      Login
+                    </Button>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
 
             <form onSubmit={handleSubmit}>
               <div className="grid gap-6">
@@ -225,6 +320,7 @@ export default function RequestService() {
                         <Label htmlFor="carYear">Year</Label>
                         <Input
                           id="carYear"
+                          type="number"
                           placeholder="e.g., 2020"
                           value={formData.carYear}
                           onChange={(e) => handleChange("carYear", e.target.value)}
