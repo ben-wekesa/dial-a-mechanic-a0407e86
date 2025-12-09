@@ -189,3 +189,15 @@
 .animate-slide-up {
   animation: slide-up 0.6s ease-out forwards;
 }
+
+/* Leaflet custom markers */
+.custom-marker {
+  background: transparent;
+  border: none;
+}
+
+.custom-marker > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

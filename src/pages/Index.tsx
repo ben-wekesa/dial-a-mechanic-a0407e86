@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { ArrowRight, Shield, Clock, Award, Phone } from "lucide-react";
+import { ArrowRight, Shield, Clock, Award, Phone, Wrench, Car } from "lucide-react";
 import heroImage from "@/assets/hero-mechanic.jpg";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/layout/Navbar";
@@ -185,6 +185,87 @@ const Index = () => {
               </motion.div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* About Our Service Section */}
+      <section className="py-16 lg:py-24 bg-card/50">
+        <div className="container mx-auto px-4">
+          <div className="max-w-6xl mx-auto">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5 }}
+              className="text-center mb-12"
+            >
+              <h2 className="text-3xl md:text-4xl font-bold mb-4">
+                About <span className="text-gradient">Our Service</span>
+              </h2>
+              <p className="text-muted-foreground max-w-3xl mx-auto text-lg">
+                Call A Mechanic is a new era mobile service provider platform that allows a service provider (the mechanic) to come to a pinpointed location where the client needs service to their vehicle — with minimal hassle for the client and effective solutions from our experienced, certified service providers with very fast response time to cater to all your vehicle needs.
+              </p>
+            </motion.div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {/* The Service Provider */}
+              <motion.div
+                initial={{ opacity: 0, x: -20 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: 0.1 }}
+                className="glass p-8 rounded-2xl"
+              >
+                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
+                  <Wrench className="w-6 h-6 text-primary" />
+                </div>
+                <h3 className="text-xl font-bold mb-4 text-foreground">The Service Provider</h3>
+                <p className="text-muted-foreground">
+                  Our mechanics are well equipped and properly exposed to deal with issues for both diesel and petrol engines on site. With quick response time, we come to you in minutes and get you back on track. We are equipped with modern diagnostic scan tools and proper tools to guide on troubleshooting and fixing the issue. Our priority is to offer transparent and clean solutions for your vehicle.
+                </p>
+              </motion.div>
+
+              {/* Our Work */}
+              <motion.div
+                initial={{ opacity: 0, x: 20 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: 0.2 }}
+                className="glass p-8 rounded-2xl"
+              >
+                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
+                  <Car className="w-6 h-6 text-primary" />
+                </div>
+                <h3 className="text-xl font-bold mb-4 text-foreground">🛠 Our Work</h3>
+                <p className="text-muted-foreground">
+                  We work on all vehicles from Toyota, Nissan, Mitsubishi, Subaru, Volvo, BMW, Peugeot, Ford, Fiat, Mercedes — from major service to small services like a jump start to major problems like electrical issues in newer models that require polished craftsmanship.
+                </p>
+              </motion.div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Why Choose Us Section */}
+      <section className="py-16 lg:py-24">
+        <div className="container mx-auto px-4">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5 }}
+            className="max-w-4xl mx-auto text-center"
+          >
+            <h2 className="text-3xl md:text-4xl font-bold mb-6">
+              💫 Why <span className="text-gradient">Choose Us</span>
+            </h2>
+            <p className="text-lg text-muted-foreground mb-8">
+              Breakdowns happen at the worst of times — at times when your garage is miles away, at the most inconvenient of times when you have to make it to a meeting or a business lunch, or just a chill day with friends and you don't have anyone to call for assistance.
+            </p>
+            <p className="text-xl text-foreground font-medium">
+              Call on us — we bring the garage to you and give you peace of mind to go about your activities with ease. So you can relax knowing we've got you covered.
+            </p>
+          </motion.div>
         </div>
       </section>
 
