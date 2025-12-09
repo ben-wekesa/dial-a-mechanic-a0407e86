@@ -11,6 +11,9 @@ import OrderStatus from "./pages/OrderStatus";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminRequests from "./pages/admin/AdminRequests";
+import AdminMechanics from "./pages/admin/AdminMechanics";
+import AdminSettings from "./pages/admin/AdminSettings";
 import MechanicDashboard from "./pages/mechanic/MechanicDashboard";
 
 const queryClient = new QueryClient();
@@ -32,6 +35,21 @@ const App = () => (
             <Route path="/admin" element={
               <ProtectedRoute requiredRole="admin">
                 <AdminDashboard />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/requests" element={
+              <ProtectedRoute requiredRole="admin">
+                <AdminRequests />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/mechanics" element={
+              <ProtectedRoute requiredRole="admin">
+                <AdminMechanics />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/settings" element={
+              <ProtectedRoute requiredRole="admin">
+                <AdminSettings />
               </ProtectedRoute>
             } />
             
