@@ -183,8 +183,11 @@ export default function RequestService() {
                 <CheckCircle className="w-10 h-10 text-success" />
               </div>
               <h1 className="text-3xl font-bold mb-4">Request Submitted!</h1>
-              <p className="text-muted-foreground mb-8">
-                Thank you for choosing Dial A Mechanic. Your request has been received and our team will contact you shortly to confirm your service.
+              <p className="text-muted-foreground mb-4">
+                Thank you for choosing Call A Mechanic. Your request has been received and our team will contact you shortly to confirm your service.
+              </p>
+              <p className="text-primary italic text-sm mb-8 border-l-2 border-primary pl-4 py-2 bg-primary/5 rounded-r-lg">
+                "We take pride in treating your car like our own, no shortcuts, no guesswork — just honest, skilled work anywhere, anytime."
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Button onClick={() => navigate("/orders")}>
