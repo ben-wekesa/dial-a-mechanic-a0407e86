@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { useMechanics } from "@/hooks/useMechanics";
 import { AdminLayout } from "@/components/layout/AdminLayout";
 import { LeafletMap } from "@/components/map/LeafletMap";
+import { CreateMechanicDialog } from "@/components/admin/CreateMechanicDialog";
 
 export default function AdminMechanics() {
   const { mechanics, isLoading } = useMechanics();
@@ -48,10 +49,12 @@ export default function AdminMechanics() {
             <h1 className="text-3xl font-bold">Mechanics</h1>
             <p className="text-muted-foreground">Manage and track all mechanics</p>
           </div>
-          <Button>
-            <Plus className="w-4 h-4 mr-2" />
-            Add Mechanic
-          </Button>
+          <CreateMechanicDialog>
+            <Button>
+              <Plus className="w-4 h-4 mr-2" />
+              Add Mechanic
+            </Button>
+          </CreateMechanicDialog>
         </div>
 
         {/* Stats */}

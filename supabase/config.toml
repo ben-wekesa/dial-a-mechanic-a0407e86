@@ -1,1 +1,4 @@
 project_id = "sdfumpsargwujxlsqltu"
+
+[functions.create-mechanic]
+verify_jwt = true
