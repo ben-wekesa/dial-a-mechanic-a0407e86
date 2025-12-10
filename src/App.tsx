@@ -15,6 +15,8 @@ import AdminRequests from "./pages/admin/AdminRequests";
 import AdminMechanics from "./pages/admin/AdminMechanics";
 import AdminSettings from "./pages/admin/AdminSettings";
 import MechanicDashboard from "./pages/mechanic/MechanicDashboard";
+import MechanicJobs from "./pages/mechanic/MechanicJobs";
+import MechanicSettings from "./pages/mechanic/MechanicSettings";
 
 const queryClient = new QueryClient();
 
@@ -57,6 +59,16 @@ const App = () => (
             <Route path="/mechanic" element={
               <ProtectedRoute requiredRole="mechanic">
                 <MechanicDashboard />
+              </ProtectedRoute>
+            } />
+            <Route path="/mechanic/jobs" element={
+              <ProtectedRoute requiredRole="mechanic">
+                <MechanicJobs />
+              </ProtectedRoute>
+            } />
+            <Route path="/mechanic/settings" element={
+              <ProtectedRoute requiredRole="mechanic">
+                <MechanicSettings />
               </ProtectedRoute>
             } />
             

@@ -17,7 +17,7 @@ const navItems = [
   { href: "/mechanic", icon: LayoutDashboard, label: "Dashboard" },
   { href: "/mechanic/jobs", icon: ClipboardList, label: "My Jobs" },
   { href: "/mechanic/settings", icon: Settings, label: "Settings" },
-];
+] as const;
 
 interface MechanicLayoutProps {
   children: React.ReactNode;
