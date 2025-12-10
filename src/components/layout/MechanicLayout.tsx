@@ -7,6 +7,7 @@ import {
   Wrench,
   Menu,
   User,
+  History,
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import { cn } from "@/lib/utils";
 const navItems = [
   { href: "/mechanic", icon: LayoutDashboard, label: "Dashboard" },
   { href: "/mechanic/jobs", icon: ClipboardList, label: "My Jobs" },
+  { href: "/mechanic/history", icon: History, label: "Job History" },
   { href: "/mechanic/settings", icon: Settings, label: "Settings" },
 ] as const;
 
