@@ -18,7 +18,6 @@ export const services = [
     description:
       "Stranded on the road? Our rapid response team is available 24/7 for breakdowns, accidents, and urgent repairs. Help arrives within 30 minutes.",
     estimatedTime: "30 min response",
-    priceRange: "$75 - $200",
     serviceType: "emergency",
   },
   {
@@ -28,7 +27,6 @@ export const services = [
     description:
       "Skip the garage visit. Our certified mechanics come to your location for convenient repairs, maintenance, and diagnostics at your doorstep.",
     estimatedTime: "Same day service",
-    priceRange: "$50 - $300",
     serviceType: "home-repair",
   },
   {
@@ -38,7 +36,6 @@ export const services = [
     description:
       "Complete vehicle maintenance including oil changes, brake inspections, fluid checks, and multi-point inspections to keep your car running smoothly.",
     estimatedTime: "2-4 hours",
-    priceRange: "$80 - $250",
     serviceType: "regular-service",
   },
   {
@@ -48,7 +45,6 @@ export const services = [
     description:
       "From minor tune-ups to major overhauls, our expert technicians handle all engine-related issues with precision and care.",
     estimatedTime: "4-8 hours",
-    priceRange: "$150 - $1000+",
     serviceType: "engine-repair",
   },
   {
@@ -58,7 +54,6 @@ export const services = [
     description:
       "Battery testing, replacement, and jump-start services. We carry batteries for all vehicle makes and models.",
     estimatedTime: "30-60 min",
-    priceRange: "$50 - $200",
     serviceType: "battery-service",
   },
   {
@@ -68,7 +63,6 @@ export const services = [
     description:
       "Flat tire repair, rotation, balancing, and replacement. Mobile tire service available for roadside emergencies.",
     estimatedTime: "30-90 min",
-    priceRange: "$25 - $400",
     serviceType: "tire-service",
   },
   {
@@ -78,7 +72,6 @@ export const services = [
     description:
       "Air conditioning diagnostics, recharge, and repair. Stay cool with our comprehensive climate control services.",
     estimatedTime: "1-3 hours",
-    priceRange: "$100 - $500",
     serviceType: "ac-repair",
   },
   {
@@ -88,7 +81,6 @@ export const services = [
     description:
       "Dent repair, scratch removal, and professional painting services. Restore your vehicle's appearance to showroom quality.",
     estimatedTime: "1-5 days",
-    priceRange: "$200 - $2000+",
     serviceType: "body-paint",
   },
 ];

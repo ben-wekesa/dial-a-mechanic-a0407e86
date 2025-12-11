@@ -9,7 +9,6 @@ interface ServiceCardProps {
   title: string;
   description: string;
   estimatedTime: string;
-  priceRange: string;
   serviceType: string;
   index: number;
 }
@@ -19,7 +18,6 @@ export function ServiceCard({
   title,
   description,
   estimatedTime,
-  priceRange,
   serviceType,
   index,
 }: ServiceCardProps) {
@@ -44,10 +42,6 @@ export function ServiceCard({
             <div className="flex items-center gap-2 text-sm">
               <Clock className="w-4 h-4 text-primary" />
               <span className="text-muted-foreground">{estimatedTime}</span>
-            </div>
-            <div className="flex items-center gap-2 text-sm">
-              <DollarSign className="w-4 h-4 text-primary" />
-              <span className="text-muted-foreground">{priceRange}</span>
             </div>
           </div>
         </CardContent>
