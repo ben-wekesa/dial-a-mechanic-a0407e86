@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { ArrowRight, Shield, Clock, Award, Phone, Wrench, Car } from "lucide-react";
+import { ArrowRight, Shield, Clock, Award, Phone, Wrench, Car, MessageCircle } from "lucide-react";
 import heroImage from "@/assets/hero-mechanic.jpg";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/layout/Navbar";
@@ -12,6 +12,15 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
+      <a
+        href="https://wa.me/254729219485"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-full bg-[#25D366] text-white px-4 py-3 shadow-elevated hover:bg-[#1EBE5D] transition-transform hover:-translate-y-1"
+      >
+        <MessageCircle className="w-5 h-5" />
+        <span className="text-sm font-semibold">Text us on WhatsApp</span>
+      </a>
       
       {/* Hero Section */}
       <section className="relative pt-20 lg:pt-24 overflow-hidden">
