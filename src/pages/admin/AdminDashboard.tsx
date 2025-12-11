@@ -10,6 +10,7 @@ import {
   MapPin,
   Phone,
   User,
+  ChevronDown,
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -40,8 +41,8 @@ const serviceTypeLabels: Record<string, string> = {
 export default function AdminDashboard() {
   const { requests, isLoading: requestsLoading, updateRequest } = useServiceRequests();
   const { mechanics, availableMechanics, assignMechanic } = useMechanics();
-  const [selectedRequest, setSelectedRequest] = useState<string | null>(null);
-  const [assigningMechanic, setAssigningMechanic] = useState<string>("");
+  const [expandedRequestId, setExpandedRequestId] = useState<string | null>(null);
+  const [assignSelections, setAssignSelections] = useState<Record<string, string>>({});
 
   const stats = {
     total: requests?.length || 0,
@@ -57,13 +58,13 @@ export default function AdminDashboard() {
     });
   };
 
-  const handleAssignMechanic = async (requestId: string) => {
-    if (!assigningMechanic) return;
+  const handleAssignMechanic = async (requestId: string, mechanicId: string) => {
+    if (!mechanicId) return;
     await assignMechanic.mutateAsync({
       requestId,
-      mechanicId: assigningMechanic,
+      mechanicId,
     });
-    setAssigningMechanic("");
+    setAssignSelections((prev) => ({ ...prev, [requestId]: "" }));
   };
 
   const handleCancelRequest = async (requestId: string) => {
@@ -72,8 +73,6 @@ export default function AdminDashboard() {
       updates: { status: "cancelled" },
     });
   };
-
-  const selectedRequestData = requests?.find((r) => r.id === selectedRequest);
 
   return (
     <AdminLayout>
@@ -147,176 +146,188 @@ export default function AdminDashboard() {
           </TabsList>
 
           <TabsContent value="requests" className="space-y-4">
-            <div className="grid lg:grid-cols-2 gap-6">
-              {/* Requests List */}
-              <div className="space-y-4">
-                <h2 className="font-semibold">All Requests</h2>
-                {requestsLoading ? (
-                  <Card><CardContent className="p-8 text-center text-muted-foreground">Loading...</CardContent></Card>
-                ) : requests?.length === 0 ? (
-                  <Card><CardContent className="p-8 text-center text-muted-foreground">No requests yet</CardContent></Card>
-                ) : (
-                  <div className="space-y-3 max-h-[600px] overflow-y-auto">
-                    {requests?.map((request) => (
+            <div className="space-y-4">
+              <h2 className="font-semibold">All Requests</h2>
+              {requestsLoading ? (
+                <Card>
+                  <CardContent className="p-8 text-center text-muted-foreground">Loading...</CardContent>
+                </Card>
+              ) : requests?.length === 0 ? (
+                <Card>
+                  <CardContent className="p-8 text-center text-muted-foreground">No requests yet</CardContent>
+                </Card>
+              ) : (
+                <div className="space-y-3">
+                  {requests?.map((request) => {
+                    const isExpanded = expandedRequestId === request.id;
+                    const mechanicSelection = assignSelections[request.id] ?? "";
+                    return (
                       <Card
                         key={request.id}
-                        variant={selectedRequest === request.id ? "elevated" : "default"}
-                        className={`cursor-pointer transition-all ${
-                          selectedRequest === request.id ? "border-primary/50" : ""
-                        }`}
-                        onClick={() => setSelectedRequest(request.id)}
+                        variant={isExpanded ? "elevated" : "default"}
+                        className={`transition-all ${isExpanded ? "border-primary/50" : ""}`}
                       >
-                        <CardContent className="p-4">
-                          <div className="flex items-start justify-between gap-4">
-                            <div className="space-y-1 flex-1">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="font-mono text-xs text-muted-foreground">
-                                  {request.id.slice(0, 8)}
-                                </span>
-                                <Badge variant={statusConfig[request.status]?.variant || "pending"}>
-                                  {statusConfig[request.status]?.label || request.status}
-                                </Badge>
-                                {request.service_type === "emergency_rescue" && (
-                                  <Badge variant="destructive">
-                                    <AlertTriangle className="w-3 h-3 mr-1" />
-                                    Emergency
+                        <button
+                          type="button"
+                          className="w-full"
+                          onClick={() =>
+                            setExpandedRequestId((prev) => (prev === request.id ? null : request.id))
+                          }
+                        >
+                          <CardContent className="p-4 text-left">
+                            <div className="flex items-start justify-between gap-4">
+                              <div className="space-y-1 flex-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="font-mono text-xs text-muted-foreground">
+                                    {request.id.slice(0, 8)}
+                                  </span>
+                                  <Badge variant={statusConfig[request.status]?.variant || "pending"}>
+                                    {statusConfig[request.status]?.label || request.status}
                                   </Badge>
+                                  {request.service_type === "emergency_rescue" && (
+                                    <Badge variant="destructive">
+                                      <AlertTriangle className="w-3 h-3 mr-1" />
+                                      Emergency
+                                    </Badge>
+                                  )}
+                                </div>
+                                <h3 className="font-medium">{request.client_name}</h3>
+                                <p className="text-sm text-muted-foreground">
+                                  {request.car_year} {request.car_make} {request.car_model}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  {serviceTypeLabels[request.service_type]}
+                                </p>
+                              </div>
+                              <ChevronDown
+                                className={`w-5 h-5 text-muted-foreground transition-transform ${
+                                  isExpanded ? "rotate-180" : ""
+                                }`}
+                              />
+                            </div>
+                          </CardContent>
+                        </button>
+
+                        {isExpanded && (
+                          <div className="px-4 pb-4">
+                            <div className="border-t border-border pt-4 space-y-4">
+                              <div className="space-y-2">
+                                <h4 className="font-medium flex items-center gap-2">
+                                  <User className="w-4 h-4 text-primary" />
+                                  Client
+                                </h4>
+                                <div className="grid grid-cols-2 gap-2 text-sm">
+                                  <span className="text-muted-foreground">Name</span>
+                                  <span>{request.client_name}</span>
+                                  <span className="text-muted-foreground">Phone</span>
+                                  <span>{request.client_phone}</span>
+                                  <span className="text-muted-foreground">Email</span>
+                                  <span>{request.client_email}</span>
+                                </div>
+                              </div>
+
+                              <div className="space-y-2">
+                                <h4 className="font-medium flex items-center gap-2">
+                                  <Wrench className="w-4 h-4 text-primary" />
+                                  Vehicle
+                                </h4>
+                                <div className="grid grid-cols-2 gap-2 text-sm">
+                                  <span className="text-muted-foreground">Make</span>
+                                  <span>{request.car_make}</span>
+                                  <span className="text-muted-foreground">Model</span>
+                                  <span>{request.car_model}</span>
+                                  <span className="text-muted-foreground">Year</span>
+                                  <span>{request.car_year}</span>
+                                  <span className="text-muted-foreground">Plate</span>
+                                  <span className="font-mono">{request.license_plate}</span>
+                                </div>
+                              </div>
+
+                              <div className="space-y-2">
+                                <h4 className="font-medium flex items-center gap-2">
+                                  <MapPin className="w-4 h-4 text-primary" />
+                                  Location
+                                </h4>
+                                <p className="text-sm">{request.location_address}</p>
+                              </div>
+
+                              <div className="space-y-2">
+                                <h4 className="font-medium">Problem Description</h4>
+                                <p className="text-sm text-muted-foreground">
+                                  {request.problem_description}
+                                </p>
+                              </div>
+
+                              <div className="flex flex-col gap-3 pt-2">
+                                {request.status === "pending" && (
+                                  <Button
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      handleApproveRequest(request.id);
+                                    }}
+                                  >
+                                    <CheckCircle className="w-4 h-4 mr-2" />
+                                    Approve Request
+                                  </Button>
+                                )}
+
+                                {request.status === "approved" && (
+                                  <div className="space-y-2">
+                                    <Select
+                                      value={mechanicSelection}
+                                      onValueChange={(value) =>
+                                        setAssignSelections((prev) => ({
+                                          ...prev,
+                                          [request.id]: value,
+                                        }))
+                                      }
+                                    >
+                                      <SelectTrigger>
+                                        <SelectValue placeholder="Select a mechanic" />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {availableMechanics.map((mechanic) => (
+                                          <SelectItem key={mechanic.id} value={mechanic.id}>
+                                            {mechanic.profile?.full_name || "Unknown"} - ★ {" "}
+                                            {mechanic.rating?.toFixed(1) || "N/A"}
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                    <Button
+                                      onClick={(event) => {
+                                        event.stopPropagation();
+                                        handleAssignMechanic(request.id, mechanicSelection);
+                                      }}
+                                      disabled={!mechanicSelection}
+                                      className="w-full"
+                                    >
+                                      <Users className="w-4 h-4 mr-2" />
+                                      Assign Mechanic
+                                    </Button>
+                                  </div>
+                                )}
+
+                                {["pending", "approved", "assigned"].includes(request.status) && (
+                                  <Button
+                                    variant="destructive"
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      handleCancelRequest(request.id);
+                                    }}
+                                  >
+                                    Cancel Request
+                                  </Button>
                                 )}
                               </div>
-                              <h3 className="font-medium">{request.client_name}</h3>
-                              <p className="text-sm text-muted-foreground">
-                                {request.car_year} {request.car_make} {request.car_model}
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                {serviceTypeLabels[request.service_type]}
-                              </p>
                             </div>
                           </div>
-                        </CardContent>
+                        )}
                       </Card>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Request Details */}
-              <div>
-                {selectedRequestData ? (
-                  <Card variant="elevated">
-                    <CardHeader>
-                      <CardTitle className="flex items-center justify-between">
-                        <span>Request Details</span>
-                        <Badge variant={statusConfig[selectedRequestData.status]?.variant || "pending"}>
-                          {statusConfig[selectedRequestData.status]?.label}
-                        </Badge>
-                      </CardTitle>
-                      <CardDescription>ID: {selectedRequestData.id}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      {/* Client Info */}
-                      <div className="space-y-2">
-                        <h4 className="font-medium flex items-center gap-2">
-                          <User className="w-4 h-4 text-primary" />
-                          Client
-                        </h4>
-                        <div className="grid grid-cols-2 gap-2 text-sm">
-                          <span className="text-muted-foreground">Name</span>
-                          <span>{selectedRequestData.client_name}</span>
-                          <span className="text-muted-foreground">Phone</span>
-                          <span>{selectedRequestData.client_phone}</span>
-                          <span className="text-muted-foreground">Email</span>
-                          <span>{selectedRequestData.client_email}</span>
-                        </div>
-                      </div>
-
-                      {/* Vehicle Info */}
-                      <div className="space-y-2">
-                        <h4 className="font-medium flex items-center gap-2">
-                          <Wrench className="w-4 h-4 text-primary" />
-                          Vehicle
-                        </h4>
-                        <div className="grid grid-cols-2 gap-2 text-sm">
-                          <span className="text-muted-foreground">Make</span>
-                          <span>{selectedRequestData.car_make}</span>
-                          <span className="text-muted-foreground">Model</span>
-                          <span>{selectedRequestData.car_model}</span>
-                          <span className="text-muted-foreground">Year</span>
-                          <span>{selectedRequestData.car_year}</span>
-                          <span className="text-muted-foreground">Plate</span>
-                          <span className="font-mono">{selectedRequestData.license_plate}</span>
-                        </div>
-                      </div>
-
-                      {/* Location */}
-                      <div className="space-y-2">
-                        <h4 className="font-medium flex items-center gap-2">
-                          <MapPin className="w-4 h-4 text-primary" />
-                          Location
-                        </h4>
-                        <p className="text-sm">{selectedRequestData.location_address}</p>
-                      </div>
-
-                      {/* Problem */}
-                      <div className="space-y-2">
-                        <h4 className="font-medium">Problem Description</h4>
-                        <p className="text-sm text-muted-foreground">
-                          {selectedRequestData.problem_description}
-                        </p>
-                      </div>
-
-                      {/* Actions */}
-                      <div className="flex flex-col gap-3 pt-4 border-t border-border">
-                        {selectedRequestData.status === "pending" && (
-                          <Button onClick={() => handleApproveRequest(selectedRequestData.id)}>
-                            <CheckCircle className="w-4 h-4 mr-2" />
-                            Approve Request
-                          </Button>
-                        )}
-
-                        {selectedRequestData.status === "approved" && (
-                          <div className="space-y-2">
-                            <Select value={assigningMechanic} onValueChange={setAssigningMechanic}>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select a mechanic" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {availableMechanics.map((mechanic) => (
-                                  <SelectItem key={mechanic.id} value={mechanic.id}>
-                                    {mechanic.profile?.full_name || "Unknown"} - ★ {mechanic.rating?.toFixed(1) || "N/A"}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <Button
-                              onClick={() => handleAssignMechanic(selectedRequestData.id)}
-                              disabled={!assigningMechanic}
-                              className="w-full"
-                            >
-                              <Users className="w-4 h-4 mr-2" />
-                              Assign Mechanic
-                            </Button>
-                          </div>
-                        )}
-
-                        {["pending", "approved", "assigned"].includes(selectedRequestData.status) && (
-                          <Button
-                            variant="destructive"
-                            onClick={() => handleCancelRequest(selectedRequestData.id)}
-                          >
-                            Cancel Request
-                          </Button>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                ) : (
-                  <Card variant="glass">
-                    <CardContent className="p-8 text-center text-muted-foreground">
-                      Select a request to view details
-                    </CardContent>
-                  </Card>
-                )}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </TabsContent>
 
