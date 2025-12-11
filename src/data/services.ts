@@ -8,6 +8,7 @@ import {
   Paintbrush,
   Thermometer,
   CircleDot,
+  KeySquare,
 } from "lucide-react";
 
 export const services = [
@@ -82,6 +83,15 @@ export const services = [
       "Dent repair, scratch removal, and professional painting services. Restore your vehicle's appearance to showroom quality.",
     estimatedTime: "1-5 days",
     serviceType: "body-paint",
+  },
+  {
+    id: "key-replacement",
+    icon: KeySquare,
+    title: "Key Replacement & Duplicates",
+    description:
+      "Lost, broken, or worn out keys? Our mobile locksmith specialists cut, program, and repair smart keys, remotes, and immobilizers on-site so you can get back on the road without waiting on the dealership.",
+    estimatedTime: "45-90 min",
+    serviceType: "key-replacement",
   },
 ];
 
