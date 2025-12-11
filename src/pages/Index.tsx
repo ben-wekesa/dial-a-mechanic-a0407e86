@@ -110,34 +110,6 @@ const Index = () => {
         </motion.div>
       </section>
 
-      {/* Services Section */}
-      <section className="py-16 lg:py-24 bg-card/50">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-12">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5 }}
-            >
-              <h2 className="text-3xl md:text-4xl font-bold mb-4">
-                Our <span className="text-gradient">Services</span>
-              </h2>
-              <p className="text-muted-foreground max-w-2xl mx-auto">
-                Comprehensive automotive services delivered by certified technicians. 
-                Choose from our range of professional services.
-              </p>
-            </motion.div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {services.map((service, index) => (
-              <ServiceCard key={service.id} {...service} index={index} />
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* How It Works */}
       <section className="py-16 lg:py-24">
         <div className="container mx-auto px-4">
@@ -192,6 +164,34 @@ const Index = () => {
                   <div className="hidden md:block absolute top-8 left-full w-full h-px bg-gradient-to-r from-primary/50 to-transparent -translate-x-1/2" />
                 )}
               </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Services Section */}
+      <section className="py-16 lg:py-24 bg-card/50">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-12">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5 }}
+            >
+              <h2 className="text-3xl md:text-4xl font-bold mb-4">
+                Our <span className="text-gradient">Services</span>
+              </h2>
+              <p className="text-muted-foreground max-w-2xl mx-auto">
+                Comprehensive automotive services delivered by certified technicians. 
+                Choose from our range of professional services.
+              </p>
+            </motion.div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {services.map((service, index) => (
+              <ServiceCard key={service.id} {...service} index={index} />
             ))}
           </div>
         </div>
