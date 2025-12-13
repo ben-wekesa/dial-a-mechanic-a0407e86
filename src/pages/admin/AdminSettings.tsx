@@ -27,7 +27,7 @@ export default function AdminSettings() {
   const { toast } = useToast();
   
   const [businessSettings, setBusinessSettings] = useState({
-    businessName: "Dial A Mechanic",
+    businessName: "Call A Mechanic",
     phone: "+254 700 000 000",
     email: "support@dialamechanic.co.ke",
     address: "Nairobi, Kenya",

@@ -57,7 +57,7 @@ export function Navbar() {
               <div className="absolute inset-0 rounded-xl bg-primary/50 blur-xl opacity-0 group-hover:opacity-100 transition-opacity" />
             </div>
             <div className="flex flex-col">
-              <span className="font-bold text-lg text-foreground">Dial A Mechanic</span>
+              <span className="font-bold text-lg text-foreground">Call A Mechanic</span>
               <span className="text-xs text-muted-foreground hidden sm:block">24/7 Auto Service</span>
             </div>
           </Link>

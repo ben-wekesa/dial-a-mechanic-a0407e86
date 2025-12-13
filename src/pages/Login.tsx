@@ -97,7 +97,7 @@ export default function Login() {
             <Wrench className="w-6 h-6 text-primary-foreground" />
           </div>
           <div className="text-center">
-            <h1 className="font-bold text-xl">Dial A Mechanic</h1>
+            <h1 className="font-bold text-xl">Call A Mechanic</h1>
             <p className="text-xs text-muted-foreground">24/7 Auto Service</p>
           </div>
         </div>

@@ -14,7 +14,7 @@ self.addEventListener('push', (event) => {
   console.log('Push notification received:', event);
 
   let data = {
-    title: 'Dial A Mechanic',
+    title: 'Call A Mechanic',
     body: 'You have a new notification',
     icon: '/favicon.ico',
     badge: '/favicon.ico',

@@ -52,7 +52,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
               </div>
               <div>
                 <h1 className="font-bold text-lg">Admin Panel</h1>
-                <p className="text-xs text-muted-foreground">Dial A Mechanic</p>
+                <p className="text-xs text-muted-foreground">Call A Mechanic</p>
               </div>
             </Link>
           </div>

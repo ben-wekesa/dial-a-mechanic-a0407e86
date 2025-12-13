@@ -110,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     toast({
       title: "Account created successfully!",
-      description: "Welcome to Dial A Mechanic.",
+      description: "Welcome to Call A Mechanic.",
     });
   };
 

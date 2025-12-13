@@ -48,7 +48,7 @@ export function MechanicLayout({ children }: MechanicLayoutProps) {
               </div>
               <div>
                 <h1 className="font-bold text-lg">Mechanic Portal</h1>
-                <p className="text-xs text-muted-foreground">Dial A Mechanic</p>
+                <p className="text-xs text-muted-foreground">Call A Mechanic</p>
               </div>
             </Link>
           </div>
