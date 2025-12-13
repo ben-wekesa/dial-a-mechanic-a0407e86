@@ -27,34 +27,64 @@ export const usePushNotifications = () => {
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
+  const ensureServiceWorker = useCallback(async () => {
+    if (!('serviceWorker' in navigator)) return null;
+    try {
+      const existing = await navigator.serviceWorker.getRegistration('/sw.js');
+      if (existing) return existing;
+      return await navigator.serviceWorker.register('/sw.js');
+    } catch (error) {
+      console.error('Error ensuring service worker registration:', error);
+      toast({
+        title: 'Service worker error',
+        description: 'Unable to set up push notifications. Please refresh and try again.',
+        variant: 'destructive',
+      });
+      return null;
+    }
+  }, []);
+
   useEffect(() => {
     // Check if push notifications are supported
-    const supported = 'serviceWorker' in navigator && 'PushManager' in window;
+    const supported =
+      'serviceWorker' in navigator &&
+      'PushManager' in window &&
+      'Notification' in window;
     setIsSupported(supported);
 
-    if (supported && user) {
-      checkSubscription();
-    }
-  }, [user]);
+    if (!supported) return;
 
-  const checkSubscription = async () => {
-    try {
-      const registration = await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.getSubscription();
-      setIsSubscribed(!!subscription);
-    } catch (error) {
-      console.error('Error checking subscription:', error);
-    }
-  };
+    let active = true;
+
+    const initialise = async () => {
+      const registration = await ensureServiceWorker();
+      if (!registration || !active) return;
+      try {
+        const subscription = await registration.pushManager.getSubscription();
+        if (active) {
+          setIsSubscribed(!!subscription);
+        }
+      } catch (error) {
+        console.error('Error checking subscription:', error);
+      }
+    };
+
+    initialise();
+
+    return () => {
+      active = false;
+    };
+  }, [ensureServiceWorker]);
 
   const subscribe = useCallback(async () => {
     if (!user || !isSupported) return;
 
     setIsLoading(true);
     try {
-      // Register service worker if not already registered
-      const registration = await navigator.serviceWorker.register('/sw.js');
-      await navigator.serviceWorker.ready;
+      const registration = await ensureServiceWorker();
+      if (!registration) {
+        throw new Error('Service worker registration failed');
+      }
 
       // Request permission
       const permission = await Notification.requestPermission();
@@ -97,14 +127,15 @@ export const usePushNotifications = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [user, isSupported]);
+  }, [user, isSupported, ensureServiceWorker]);
 
   const unsubscribe = useCallback(async () => {
     if (!user) return;
 
     setIsLoading(true);
     try {
-      const registration = await navigator.serviceWorker.ready;
+      const registration = await ensureServiceWorker();
+      if (!registration) throw new Error('Service worker registration missing');
       const subscription = await registration.pushManager.getSubscription();
       
       if (subscription) {
@@ -133,7 +164,29 @@ export const usePushNotifications = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [user]);
+  }, [user, ensureServiceWorker]);
+  
+  useEffect(() => {
+    if (!user) {
+      setIsSubscribed(false);
+      return;
+    }
+
+    if (!isSupported) return;
+
+    const refreshSubscription = async () => {
+      const registration = await ensureServiceWorker();
+      if (!registration) return;
+      try {
+        const subscription = await registration.pushManager.getSubscription();
+        setIsSubscribed(!!subscription);
+      } catch (error) {
+        console.error('Error refreshing subscription state:', error);
+      }
+    };
+
+    refreshSubscription();
+  }, [user, isSupported, ensureServiceWorker]);
 
   return {
     isSupported,

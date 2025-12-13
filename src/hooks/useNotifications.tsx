@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
@@ -23,15 +23,25 @@ export interface NotificationPreferences {
   in_app_enabled: boolean;
 }
 
-// Notification sound
-const notificationSound = new Audio('/notification.mp3');
-
 export const useNotifications = () => {
   const { user } = useAuth();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const soundRef = useRef<HTMLAudioElement | null>(null);
+
+  // Prepare notification sound once on mount
+  useEffect(() => {
+    if (typeof Audio === 'undefined') return;
+    const audio = new Audio('/notification.mp3');
+    audio.preload = 'auto';
+    soundRef.current = audio;
+
+    return () => {
+      soundRef.current = null;
+    };
+  }, []);
 
   // Fetch notifications
   const fetchNotifications = useCallback(async () => {
@@ -86,10 +96,20 @@ export const useNotifications = () => {
 
   // Play notification sound
   const playSound = useCallback(() => {
-    if (preferences?.sound_enabled !== false) {
-      notificationSound.currentTime = 0;
-      notificationSound.play().catch(console.error);
-    }
+    if (preferences?.sound_enabled === false) return;
+    const audio = soundRef.current;
+    if (!audio) return;
+
+    audio.currentTime = 0;
+    audio
+      .play()
+      .catch((error) => {
+        console.error('Unable to play notification sound:', error);
+        toast({
+          title: 'Sound blocked',
+          description: 'Allow audio playback for notification sounds.',
+        });
+      });
   }, [preferences]);
 
   // Show in-app notification
