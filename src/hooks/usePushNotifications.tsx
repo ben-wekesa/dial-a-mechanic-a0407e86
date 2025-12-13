@@ -1,0 +1,145 @@
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from '@/hooks/use-toast';
+
+// VAPID public key - you would generate this and store the private key as a secret
+const VAPID_PUBLIC_KEY = 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U';
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding)
+    .replace(/-/g, '+')
+    .replace(/_/g, '/');
+
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+export const usePushNotifications = () => {
+  const { user } = useAuth();
+  const [isSupported, setIsSupported] = useState(false);
+  const [isSubscribed, setIsSubscribed] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    // Check if push notifications are supported
+    const supported = 'serviceWorker' in navigator && 'PushManager' in window;
+    setIsSupported(supported);
+
+    if (supported && user) {
+      checkSubscription();
+    }
+  }, [user]);
+
+  const checkSubscription = async () => {
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+      setIsSubscribed(!!subscription);
+    } catch (error) {
+      console.error('Error checking subscription:', error);
+    }
+  };
+
+  const subscribe = useCallback(async () => {
+    if (!user || !isSupported) return;
+
+    setIsLoading(true);
+    try {
+      // Register service worker if not already registered
+      const registration = await navigator.serviceWorker.register('/sw.js');
+      await navigator.serviceWorker.ready;
+
+      // Request permission
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        toast({
+          title: 'Permission denied',
+          description: 'Please allow notifications in your browser settings.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      // Subscribe to push notifications
+      const subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
+      });
+
+      // Save subscription to database
+      const subscriptionJSON = subscription.toJSON();
+      await supabase.from('push_subscriptions').upsert({
+        user_id: user.id,
+        endpoint: subscriptionJSON.endpoint!,
+        p256dh: subscriptionJSON.keys!.p256dh,
+        auth: subscriptionJSON.keys!.auth,
+      });
+
+      setIsSubscribed(true);
+      toast({
+        title: 'Push notifications enabled',
+        description: 'You will now receive push notifications.',
+      });
+    } catch (error) {
+      console.error('Error subscribing to push notifications:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to enable push notifications.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user, isSupported]);
+
+  const unsubscribe = useCallback(async () => {
+    if (!user) return;
+
+    setIsLoading(true);
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+      
+      if (subscription) {
+        await subscription.unsubscribe();
+        
+        // Remove from database
+        await supabase
+          .from('push_subscriptions')
+          .delete()
+          .eq('user_id', user.id)
+          .eq('endpoint', subscription.endpoint);
+      }
+
+      setIsSubscribed(false);
+      toast({
+        title: 'Push notifications disabled',
+        description: 'You will no longer receive push notifications.',
+      });
+    } catch (error) {
+      console.error('Error unsubscribing:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to disable push notifications.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user]);
+
+  return {
+    isSupported,
+    isSubscribed,
+    isLoading,
+    subscribe,
+    unsubscribe,
+  };
+};
