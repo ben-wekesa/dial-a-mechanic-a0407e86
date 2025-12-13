@@ -11,6 +11,7 @@ import {
   Phone,
   User,
   ChevronDown,
+  BadgeCheck,
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +20,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useServiceRequests } from "@/hooks/useServiceRequests";
 import { useMechanics } from "@/hooks/useMechanics";
-import { useAuth } from "@/hooks/useAuth";
 import { LeafletMap } from "@/components/map/LeafletMap";
 import { AdminLayout } from "@/components/layout/AdminLayout";
 
@@ -71,6 +71,16 @@ export default function AdminDashboard() {
     await updateRequest.mutateAsync({
       id: requestId,
       updates: { status: "cancelled" },
+    });
+  };
+
+  const handleCompleteRequest = async (requestId: string) => {
+    await updateRequest.mutateAsync({
+      id: requestId,
+      updates: {
+        status: "completed",
+        completed_at: new Date().toISOString(),
+      },
     });
   };
 
@@ -306,6 +316,19 @@ export default function AdminDashboard() {
                                       Assign Mechanic
                                     </Button>
                                   </div>
+                                )}
+
+                                {["assigned", "in_progress"].includes(request.status) && (
+                                  <Button
+                                    variant="secondary"
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      handleCompleteRequest(request.id);
+                                    }}
+                                  >
+                                    <BadgeCheck className="w-4 h-4 mr-2" />
+                                    Mark as Completed
+                                  </Button>
                                 )}
 
                                 {["pending", "approved", "assigned"].includes(request.status) && (

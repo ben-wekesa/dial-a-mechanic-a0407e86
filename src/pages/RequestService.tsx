@@ -68,6 +68,10 @@ export default function RequestService() {
     description: "",
   });
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
   // Update form when profile loads
   useEffect(() => {
     if (profile) {
