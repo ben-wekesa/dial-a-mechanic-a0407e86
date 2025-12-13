@@ -15,10 +15,13 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 
+import { UserCog } from "lucide-react";
+
 const navItems = [
   { href: "/admin", icon: LayoutDashboard, label: "Dashboard" },
   { href: "/admin/requests", icon: ClipboardList, label: "Requests" },
   { href: "/admin/mechanics", icon: Users, label: "Mechanics" },
+  { href: "/admin/users", icon: UserCog, label: "Users" },
   { href: "/admin/settings", icon: Settings, label: "Settings" },
 ];
 
