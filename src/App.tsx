@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HashRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { PushNotificationPrompt } from "@/components/notifications/PushNotificationPrompt";
 import Index from "./pages/Index";
 import RequestService from "./pages/RequestService";
 import OrderStatus from "./pages/OrderStatus";
@@ -29,6 +30,7 @@ const App = () => (
         <AuthProvider>
           <Toaster />
           <Sonner />
+          <PushNotificationPrompt />
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/request" element={<RequestService />} />

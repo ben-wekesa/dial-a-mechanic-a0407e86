@@ -1,0 +1,102 @@
+import { useState, useEffect } from 'react';
+import { Bell, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
+import { useAuth } from '@/hooks/useAuth';
+
+export const PushNotificationPrompt = () => {
+  const { user } = useAuth();
+  const { isSupported, isSubscribed, subscribe, isLoading } = usePushNotifications();
+  const [isDismissed, setIsDismissed] = useState(false);
+  const [shouldShow, setShouldShow] = useState(false);
+
+  useEffect(() => {
+    if (!user || !isSupported || isSubscribed) {
+      setShouldShow(false);
+      return;
+    }
+
+    // Check if user has dismissed the prompt before
+    const dismissedKey = `push-prompt-dismissed-${user.id}`;
+    const wasDismissed = localStorage.getItem(dismissedKey);
+    
+    if (wasDismissed) {
+      // Show again after 7 days
+      const dismissedAt = parseInt(wasDismissed, 10);
+      const sevenDays = 7 * 24 * 60 * 60 * 1000;
+      if (Date.now() - dismissedAt < sevenDays) {
+        setShouldShow(false);
+        return;
+      }
+    }
+
+    // Small delay before showing prompt for better UX
+    const timer = setTimeout(() => {
+      setShouldShow(true);
+    }, 2000);
+
+    return () => clearTimeout(timer);
+  }, [user, isSupported, isSubscribed]);
+
+  const handleDismiss = () => {
+    if (user) {
+      localStorage.setItem(`push-prompt-dismissed-${user.id}`, Date.now().toString());
+    }
+    setIsDismissed(true);
+  };
+
+  const handleEnable = async () => {
+    await subscribe();
+    setIsDismissed(true);
+  };
+
+  if (!shouldShow || isDismissed || !user) {
+    return null;
+  }
+
+  return (
+    <div className="fixed bottom-4 right-4 z-50 max-w-sm animate-in slide-in-from-bottom-4 fade-in duration-300">
+      <Card className="border-primary/20 bg-card/95 backdrop-blur-sm shadow-lg">
+        <CardContent className="p-4">
+          <div className="flex items-start gap-3">
+            <div className="flex-shrink-0 p-2 rounded-full bg-primary/10">
+              <Bell className="h-5 w-5 text-primary" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h4 className="font-semibold text-sm mb-1">Enable Notifications</h4>
+              <p className="text-xs text-muted-foreground mb-3">
+                Get instant alerts for order updates, even when you're not on the site.
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  onClick={handleEnable}
+                  disabled={isLoading}
+                  className="flex-1"
+                >
+                  {isLoading ? 'Enabling...' : 'Enable'}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={handleDismiss}
+                  disabled={isLoading}
+                >
+                  Later
+                </Button>
+              </div>
+            </div>
+            <button
+              onClick={handleDismiss}
+              className="flex-shrink-0 p-1 rounded hover:bg-muted transition-colors"
+              aria-label="Dismiss"
+            >
+              <X className="h-4 w-4 text-muted-foreground" />
+            </button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
