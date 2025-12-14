@@ -30,6 +30,7 @@ export const useNotifications = () => {
   const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const soundRef = useRef<HTMLAudioElement | null>(null);
+  const soundUnlockedRef = useRef(false);
 
   // Prepare notification sound once on mount
   useEffect(() => {
@@ -40,6 +41,36 @@ export const useNotifications = () => {
 
     return () => {
       soundRef.current = null;
+    };
+  }, []);
+
+  // Unlock audio playback after the first user interaction
+  useEffect(() => {
+    if (soundUnlockedRef.current) return;
+
+    const unlock = async () => {
+      if (!soundRef.current || soundUnlockedRef.current) return;
+      try {
+        const originalVolume = soundRef.current.volume;
+        soundRef.current.volume = 0;
+        await soundRef.current.play();
+        soundRef.current.pause();
+        soundRef.current.currentTime = 0;
+        soundRef.current.volume = originalVolume;
+        soundUnlockedRef.current = true;
+        window.removeEventListener('pointerdown', unlock, true);
+        window.removeEventListener('touchstart', unlock, true);
+      } catch (error) {
+        console.debug('Sound unlock attempt failed, awaiting next interaction.', error);
+      }
+    };
+
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('touchstart', unlock, true);
+
+    return () => {
+      window.removeEventListener('pointerdown', unlock, true);
+      window.removeEventListener('touchstart', unlock, true);
     };
   }, []);
 
@@ -107,8 +138,9 @@ export const useNotifications = () => {
         console.error('Unable to play notification sound:', error);
         toast({
           title: 'Sound blocked',
-          description: 'Allow audio playback for notification sounds.',
+          description: 'Browser prevented the sound. Interact with the page and ensure audio is allowed.',
         });
+        soundUnlockedRef.current = false;
       });
   }, [preferences]);
 
@@ -120,6 +152,26 @@ export const useNotifications = () => {
         description: notification.message,
       });
     }
+  }, [preferences]);
+
+  const showSystemNotification = useCallback((notification: Notification) => {
+    if (preferences?.push_enabled === false) return;
+    if (typeof window === 'undefined') return;
+    if (!("Notification" in window) || !('serviceWorker' in navigator)) return;
+    if (Notification.permission !== 'granted') return;
+
+    navigator.serviceWorker.ready
+      .then((registration) =>
+        registration.showNotification(notification.title, {
+          body: notification.message,
+          icon: '/favicon.ico',
+          badge: '/favicon.ico',
+          tag: notification.id,
+          data: notification,
+          vibrate: [100, 50, 100],
+        })
+      )
+      .catch((error) => console.error('Unable to display system notification:', error));
   }, [preferences]);
 
   // Mark notification as read
@@ -194,6 +246,7 @@ export const useNotifications = () => {
           setUnreadCount(prev => prev + 1);
           playSound();
           showInAppNotification(newNotification);
+          showSystemNotification(newNotification);
         }
       )
       .subscribe();
@@ -201,7 +254,7 @@ export const useNotifications = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user, fetchNotifications, fetchPreferences, playSound, showInAppNotification]);
+  }, [user, fetchNotifications, fetchPreferences, playSound, showInAppNotification, showSystemNotification]);
 
   return {
     notifications,
