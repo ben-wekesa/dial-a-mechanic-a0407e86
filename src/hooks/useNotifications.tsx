@@ -168,7 +168,6 @@ export const useNotifications = () => {
           badge: '/favicon.ico',
           tag: notification.id,
           data: notification,
-          vibrate: [100, 50, 100],
         })
       )
       .catch((error) => console.error('Unable to display system notification:', error));

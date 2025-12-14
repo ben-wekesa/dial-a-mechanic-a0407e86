@@ -1,7 +1,5 @@
-// @ts-ignore -- Deno npm specifier
-import webpush from "npm:web-push@3.6.4";
-// @ts-ignore -- Deno npm specifier
-import { createClient } from "npm:@supabase/supabase-js@2.49.4";
+import webpush from "https://esm.sh/web-push@3.6.7";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -85,7 +83,7 @@ Deno.serve(async (req) => {
   }
 
   const { data: notification, error: notificationError } = await supabase
-    .from<StoredNotification>("notifications")
+    .from("notifications")
     .select("id, user_id, title, message, data")
     .eq("id", notificationId)
     .single();
@@ -99,9 +97,9 @@ Deno.serve(async (req) => {
   }
 
   const { data: subscriptions, error: subscriptionError } = await supabase
-    .from<StoredSubscription>("push_subscriptions")
+    .from("push_subscriptions")
     .select("id, endpoint, p256dh, auth")
-    .eq("user_id", notification.user_id);
+    .eq("user_id", (notification as StoredNotification).user_id);
 
   if (subscriptionError) {
     console.error("Failed to load push subscriptions", subscriptionError);
