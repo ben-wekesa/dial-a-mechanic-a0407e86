@@ -12,6 +12,7 @@ import {
   Filter,
   Search,
 } from "lucide-react";
+import { RequestLocationMap } from "@/components/admin/RequestLocationMap";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -243,6 +244,14 @@ export default function AdminRequests() {
                       Location
                     </h4>
                     <p className="text-sm bg-secondary/50 p-3 rounded-lg">{selectedRequestData.location_address}</p>
+                    {selectedRequestData.location_lat && selectedRequestData.location_lng && (
+                      <RequestLocationMap
+                        latitude={Number(selectedRequestData.location_lat)}
+                        longitude={Number(selectedRequestData.location_lng)}
+                        clientName={selectedRequestData.client_name}
+                        address={selectedRequestData.location_address}
+                      />
+                    )}
                   </div>
 
                   {/* Problem */}

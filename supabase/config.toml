@@ -2,3 +2,9 @@ project_id = "sdfumpsargwujxlsqltu"
 
 [functions.create-mechanic]
 verify_jwt = true
+
+[functions.dispatch-push]
+verify_jwt = false
+
+[functions.send-sms]
+verify_jwt = false
