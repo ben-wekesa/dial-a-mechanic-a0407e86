@@ -12,6 +12,7 @@ import {
   User,
   ChevronDown,
   BadgeCheck,
+  Navigation,
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -259,6 +260,38 @@ export default function AdminDashboard() {
                                   Location
                                 </h4>
                                 <p className="text-sm">{request.location_address}</p>
+                                {request.location_lat && request.location_lng && (
+                                  <div className="mt-3 space-y-2">
+                                    <div className="h-48 rounded-lg overflow-hidden border border-border">
+                                      <LeafletMap
+                                        center={[request.location_lat, request.location_lng]}
+                                        zoom={15}
+                                        markers={[
+                                          {
+                                            position: [request.location_lat, request.location_lng],
+                                            popup: `${request.client_name} - ${request.location_address}`,
+                                            icon: "client",
+                                          },
+                                        ]}
+                                      />
+                                    </div>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className="w-full"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        window.open(
+                                          `https://www.google.com/maps/dir/?api=1&destination=${request.location_lat},${request.location_lng}`,
+                                          "_blank"
+                                        );
+                                      }}
+                                    >
+                                      <Navigation className="w-4 h-4 mr-2" />
+                                      Get Directions
+                                    </Button>
+                                  </div>
+                                )}
                               </div>
 
                               <div className="space-y-2">
