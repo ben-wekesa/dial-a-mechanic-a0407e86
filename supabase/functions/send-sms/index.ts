@@ -10,6 +10,30 @@ interface SMSRequest {
   message: string;
 }
 
+// Retry fetch with timeout and retries
+async function fetchWithRetry(url: string, options: RequestInit = {}, retries = 3, timeout = 30000): Promise<Response> {
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), timeout);
+      
+      const response = await fetch(url, {
+        ...options,
+        signal: controller.signal,
+      });
+      
+      clearTimeout(timeoutId);
+      return response;
+    } catch (error: any) {
+      console.log(`Attempt ${attempt}/${retries} failed:`, error.message);
+      if (attempt === retries) throw error;
+      // Wait before retry with exponential backoff
+      await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
+    }
+  }
+  throw new Error("All retry attempts failed");
+}
+
 const handler = async (req: Request): Promise<Response> => {
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
@@ -32,7 +56,7 @@ const handler = async (req: Request): Promise<Response> => {
     const senderId = Deno.env.get("MOVESMS_SENDER_ID");
 
     if (!username || !apiKey || !senderId) {
-      console.error("Missing SMS configuration");
+      console.error("Missing SMS configuration - username:", !!username, "apiKey:", !!apiKey, "senderId:", !!senderId);
       return new Response(
         JSON.stringify({ error: "SMS service not configured" }),
         { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
@@ -42,32 +66,49 @@ const handler = async (req: Request): Promise<Response> => {
     // Format phone number - remove any spaces and ensure it starts with country code
     let formattedPhone = to.replace(/\s+/g, "").replace(/^\+/, "");
     
-    // Encode message for URL
-    const encodedMessage = encodeURIComponent(message);
+    // If phone starts with 0, replace with 254 (Kenya)
+    if (formattedPhone.startsWith("0")) {
+      formattedPhone = "254" + formattedPhone.substring(1);
+    }
+    
+    // Encode message for URL - handle special characters
+    const encodedMessage = encodeURIComponent(message).replace(/%2B/g, "+");
 
     const smsUrl = `https://sms.movesms.co.ke/api/compose?username=${encodeURIComponent(username)}&api_key=${encodeURIComponent(apiKey)}&sender=${encodeURIComponent(senderId)}&to=${formattedPhone}&message=${encodedMessage}&msgtype=5&dlr=0`;
 
     console.log(`Sending SMS to ${formattedPhone}`);
+    console.log(`Message: ${message}`);
     
-    const response = await fetch(smsUrl, {
-      method: "GET",
-    });
+    try {
+      const response = await fetchWithRetry(smsUrl, { method: "GET" }, 3, 45000);
 
-    const responseText = await response.text();
-    console.log("SMS API Response:", responseText);
+      const responseText = await response.text();
+      console.log("SMS API Response:", responseText);
 
-    if (!response.ok) {
-      console.error("SMS API error:", responseText);
+      if (!response.ok) {
+        console.error("SMS API error:", responseText);
+        return new Response(
+          JSON.stringify({ error: "Failed to send SMS", details: responseText }),
+          { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
+        );
+      }
+
       return new Response(
-        JSON.stringify({ error: "Failed to send SMS", details: responseText }),
-        { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
+        JSON.stringify({ success: true, response: responseText }),
+        { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    } catch (fetchError: any) {
+      console.error("SMS fetch error after retries:", fetchError.message);
+      // Return success anyway to not block the main flow - SMS is non-critical
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          error: "SMS delivery attempted but timed out. Message may still be delivered.",
+          details: fetchError.message 
+        }),
+        { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
     }
-
-    return new Response(
-      JSON.stringify({ success: true, response: responseText }),
-      { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
-    );
   } catch (error: any) {
     console.error("Error in send-sms function:", error);
     return new Response(
