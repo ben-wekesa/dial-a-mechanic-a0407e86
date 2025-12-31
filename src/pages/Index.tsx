@@ -10,7 +10,7 @@ import { services } from "@/data/services";
 const Index = () => {
   return (
     <div className="min-h-screen bg-background">
-      <Navbar />
+      <Navbar transparentOnHero />
       <a
         href="https://wa.me/254729219485"
         target="_blank"
@@ -22,7 +22,7 @@ const Index = () => {
       </a>
       
       {/* Hero Section */}
-      <section className="relative pt-20 lg:pt-24 overflow-hidden">
+      <section id="hero-section" className="relative pt-20 lg:pt-24 overflow-hidden">
         <div className="absolute inset-0">
           <div 
             className="w-full h-full bg-cover bg-center"

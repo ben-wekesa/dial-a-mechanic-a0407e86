@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Wrench, Phone, User, LogOut, LayoutDashboard } from "lucide-react";
@@ -21,11 +21,31 @@ const publicNavLinks = [
   { href: "/orders", label: "Track Orders" },
 ];
 
-export function Navbar() {
+type NavbarProps = {
+  transparentOnHero?: boolean;
+};
+
+export function Navbar({ transparentOnHero = false }: NavbarProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [isHeroVisible, setIsHeroVisible] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, profile, role, signOut, loading } = useAuth();
+
+  useEffect(() => {
+    if (!transparentOnHero) return;
+
+    const hero = document.getElementById("hero-section");
+    if (!hero) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsHeroVisible(entry.isIntersecting),
+      { threshold: 0.2 }
+    );
+
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, [transparentOnHero, location.pathname]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -45,7 +65,14 @@ export function Navbar() {
   };
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 glass-strong">
+    <nav
+      className={cn(
+        "fixed top-0 left-0 right-0 z-50 transition-colors duration-300 backdrop-blur-lg",
+        transparentOnHero && isHeroVisible
+          ? "bg-slate-900/40 border-b border-white/10"
+          : "bg-background/90 border-b border-border shadow-sm"
+      )}
+    >
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16 lg:h-20">
           {/* Logo */}
