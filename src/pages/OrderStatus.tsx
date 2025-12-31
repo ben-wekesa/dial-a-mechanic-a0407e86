@@ -232,251 +232,240 @@ export default function OrderStatus() {
             </p>
           </motion.div>
 
-          <div className="grid lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
-            {/* Orders List */}
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.1 }}
-              className="space-y-4"
-            >
-              <h2 className="font-semibold text-lg">Your Orders</h2>
-              {requests.map((order) => {
-                const StatusIcon = statusConfig[order.status]?.icon || Clock;
-                return (
-                  <Card
-                    key={order.id}
-                    variant={selectedOrder?.id === order.id ? "elevated" : "default"}
-                    className={`cursor-pointer transition-all ${
-                      selectedOrder?.id === order.id ? "border-primary/50" : ""
-                    }`}
-                    onClick={() => setSelectedOrder(order)}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="space-y-4 max-w-5xl mx-auto"
+          >
+            <h2 className="font-semibold text-lg">Your Orders</h2>
+            {requests.map((order) => {
+              const StatusIcon = statusConfig[order.status]?.icon || Clock;
+              const isOpen = selectedOrder?.id === order.id;
+              return (
+                <Card
+                  key={order.id}
+                  variant={isOpen ? "elevated" : "default"}
+                  className={cn(
+                    "transition-all", 
+                    isOpen ? "border-primary/50 shadow-lg" : "hover:border-border"
+                  )}
+                >
+                  <button
+                    className="w-full text-left"
+                    onClick={() => setSelectedOrder(isOpen ? null : order)}
                   >
-                    <CardContent className="p-4">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-sm text-muted-foreground">
-                              {order.id.slice(0, 8)}
-                            </span>
-                            <Badge variant={statusConfig[order.status]?.variant}>
-                              {getStatusLabel(order.status)}
-                            </Badge>
-                          </div>
-                          <h3 className="font-medium">{getServiceTypeLabel(order.service_type)}</h3>
-                          <p className="text-sm text-muted-foreground">
-                            {[order.car_make, order.car_model].filter(Boolean).join(" ") || "Vehicle details pending"}
-                          </p>
+                    <CardContent className="p-4 flex items-start justify-between gap-4">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-sm text-muted-foreground">
+                            {order.id.slice(0, 8)}
+                          </span>
+                          <Badge variant={statusConfig[order.status]?.variant}>
+                            {getStatusLabel(order.status)}
+                          </Badge>
                         </div>
-                        <StatusIcon className="w-5 h-5 text-muted-foreground" />
+                        <h3 className="font-medium flex items-center gap-2">
+                          {getServiceTypeLabel(order.service_type)}
+                        </h3>
+                        <p className="text-sm text-muted-foreground">
+                          {[order.car_make, order.car_model].filter(Boolean).join(" ") || "Vehicle details pending"}
+                        </p>
                       </div>
+                      <StatusIcon className="w-5 h-5 text-muted-foreground flex-shrink-0" />
                     </CardContent>
-                  </Card>
-                );
-              })}
-            </motion.div>
+                  </button>
 
-            {/* Order Details */}
-            {selectedOrder && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-                className="lg:col-span-2 space-y-6"
-              >
-                {/* Progress Tracker */}
-                {selectedOrder.status !== 'cancelled' && (
-                  <Card variant="elevated">
-                    <CardHeader>
-                      <CardTitle>Order Progress</CardTitle>
-                      <CardDescription>
-                        Order {selectedOrder.id.slice(0, 8)} • Created {new Date(selectedOrder.created_at).toLocaleString()}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="flex items-center justify-between relative">
-                        <div className="absolute top-4 left-0 right-0 h-0.5 bg-border" />
-                        <div
-                          className="absolute top-4 left-0 h-0.5 bg-primary transition-all duration-500"
-                          style={{
-                            width: `${(getStepIndex(selectedOrder.status) / (statusSteps.length - 1)) * 100}%`,
-                          }}
-                        />
-                        {statusSteps.map((step, idx) => {
-                          const isActive = idx <= getStepIndex(selectedOrder.status);
-                          const isCurrent = idx === getStepIndex(selectedOrder.status);
-                          return (
-                            <div key={step} className="relative flex flex-col items-center z-10">
+                  {isOpen && (
+                    <div className="px-4 pb-4 space-y-4">
+                      {order.status !== 'cancelled' && (
+                        <Card variant="glass">
+                          <CardHeader>
+                            <CardTitle>Order Progress</CardTitle>
+                            <CardDescription>
+                              Order {order.id.slice(0, 8)} • Created {new Date(order.created_at).toLocaleString()}
+                            </CardDescription>
+                          </CardHeader>
+                          <CardContent>
+                            <div className="flex items-center justify-between relative">
+                              <div className="absolute top-4 left-0 right-0 h-0.5 bg-border" />
                               <div
-                                className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
-                                  isActive
-                                    ? "bg-primary text-primary-foreground"
-                                    : "bg-muted text-muted-foreground"
-                                } ${isCurrent ? "ring-4 ring-primary/20" : ""}`}
+                                className="absolute top-4 left-0 h-0.5 bg-primary transition-all duration-500"
+                                style={{
+                                  width: `${(getStepIndex(order.status) / (statusSteps.length - 1)) * 100}%`,
+                                }}
+                              />
+                              {statusSteps.map((step, idx) => {
+                                const isActive = idx <= getStepIndex(order.status);
+                                const isCurrent = idx === getStepIndex(order.status);
+                                return (
+                                  <div key={step} className="relative flex flex-col items-center z-10">
+                                    <div
+                                      className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
+                                        isActive
+                                          ? "bg-primary text-primary-foreground"
+                                          : "bg-muted text-muted-foreground"
+                                      } ${isCurrent ? "ring-4 ring-primary/20" : ""}`}
+                                    >
+                                      {isActive ? (
+                                        <CheckCircle className="w-4 h-4" />
+                                      ) : (
+                                        <span className="text-xs font-medium">{idx + 1}</span>
+                                      )}
+                                    </div>
+                                    <span
+                                      className={`mt-2 text-xs font-medium text-center max-w-[80px] ${
+                                        isActive ? "text-foreground" : "text-muted-foreground"
+                                      }`}
+                                    >
+                                      {step}
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </CardContent>
+                        </Card>
+                      )}
+
+                      {order.status === 'cancelled' && (
+                        <Card variant="elevated" className="border-destructive/50">
+                          <CardContent className="p-6">
+                            <div className="flex items-center gap-4">
+                              <XCircle className="w-12 h-12 text-destructive" />
+                              <div>
+                                <h3 className="font-semibold text-lg">Order Cancelled</h3>
+                                <p className="text-muted-foreground">
+                                  This order has been cancelled.
+                                </p>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      )}
+
+                      <div className="grid sm:grid-cols-2 gap-4">
+                        <Card variant="glass">
+                          <CardHeader className="pb-3">
+                            <CardTitle className="text-base flex items-center gap-2">
+                              <Car className="w-4 h-4 text-primary" />
+                              Vehicle
+                            </CardTitle>
+                          </CardHeader>
+                          <CardContent className="space-y-2 text-sm">
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Make</span>
+                              <span>{order.car_make || "—"}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Model</span>
+                              <span>{order.car_model || "—"}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Year</span>
+                              <span>{order.car_year || "—"}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Plate</span>
+                              <span className="font-mono">{order.license_plate || "—"}</span>
+                            </div>
+                          </CardContent>
+                        </Card>
+
+                        <Card variant="glass">
+                          <CardHeader className="pb-3">
+                            <CardTitle className="text-base flex items-center gap-2">
+                              <MapPin className="w-4 h-4 text-primary" />
+                              Location
+                            </CardTitle>
+                          </CardHeader>
+                          <CardContent>
+                            <p className="text-sm text-muted-foreground mb-3">
+                              {order.location_address}
+                            </p>
+                            {order.location_lat && order.location_lng && (
+                              <Button 
+                                variant="outline" 
+                                size="sm" 
+                                className="w-full"
+                                onClick={() => window.open(`https://www.google.com/maps?q=${order.location_lat},${order.location_lng}`, '_blank')}
                               >
-                                {isActive ? (
-                                  <CheckCircle className="w-4 h-4" />
-                                ) : (
-                                  <span className="text-xs font-medium">{idx + 1}</span>
+                                <Navigation className="w-4 h-4 mr-2" />
+                                Open in Maps
+                              </Button>
+                            )}
+                          </CardContent>
+                        </Card>
+                      </div>
+
+                      {mechanicProfile && (
+                        <Card variant="elevated">
+                          <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                              <User className="w-5 h-5 text-primary" />
+                              Assigned Mechanic
+                            </CardTitle>
+                          </CardHeader>
+                          <CardContent>
+                            <div className="flex items-center gap-4">
+                              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+                                <User className="w-8 h-8 text-primary" />
+                              </div>
+                              <div className="flex-1">
+                                <h3 className="font-semibold text-lg">{mechanicProfile.full_name}</h3>
+                                <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                                  {mechanicRating && <span>★ {mechanicRating.toFixed(1)} Rating</span>}
+                                </div>
+                              </div>
+                              {mechanicProfile.phone && (
+                                <Button variant="outline" asChild>
+                                  <a href={`tel:${mechanicProfile.phone}`}>
+                                    <Phone className="w-4 h-4 mr-2" />
+                                    Call
+                                  </a>
+                                </Button>
+                              )}
+                            </div>
+
+                            {(order.status === 'assigned' || order.status === 'in_progress') && order.location_lat && order.location_lng && (
+                              <div className="mt-4 rounded-xl overflow-hidden border border-border">
+                                <LeafletMap
+                                  className="h-[250px]"
+                                  center={[order.location_lat, order.location_lng]}
+                                  clientPosition={[order.location_lat, order.location_lng]}
+                                  mechanicPosition={mechanicLocation ? [mechanicLocation.latitude, mechanicLocation.longitude] : undefined}
+                                  showRoute={!!mechanicLocation}
+                                />
+                                {!mechanicLocation && (
+                                  <div className="bg-muted text-muted-foreground text-sm px-4 py-2 border-t border-border">
+                                    Waiting for your mechanic to share their live location...
+                                  </div>
                                 )}
                               </div>
-                              <span
-                                className={`mt-2 text-xs font-medium text-center max-w-[80px] ${
-                                  isActive ? "text-foreground" : "text-muted-foreground"
-                                }`}
-                              >
-                                {step}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
+                            )}
+                          </CardContent>
+                        </Card>
+                      )}
 
-                {/* Cancelled Status */}
-                {selectedOrder.status === 'cancelled' && (
-                  <Card variant="elevated" className="border-destructive/50">
-                    <CardContent className="p-6">
-                      <div className="flex items-center gap-4">
-                        <XCircle className="w-12 h-12 text-destructive" />
-                        <div>
-                          <h3 className="font-semibold text-lg">Order Cancelled</h3>
-                          <p className="text-muted-foreground">
-                            This order has been cancelled.
+                      <Card variant="glass">
+                        <CardHeader className="pb-3">
+                          <CardTitle className="text-base flex items-center gap-2">
+                            <Wrench className="w-4 h-4 text-primary" />
+                            Problem Description
+                          </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <p className="text-sm text-muted-foreground">
+                            {order.problem_description}
                           </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-
-                {/* Details Grid */}
-                <div className="grid sm:grid-cols-2 gap-4">
-                  {/* Vehicle Info */}
-                  <Card variant="glass">
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-base flex items-center gap-2">
-                        <Car className="w-4 h-4 text-primary" />
-                        Vehicle
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2 text-sm">
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Make</span>
-                        <span>{selectedOrder.car_make || "—"}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Model</span>
-                        <span>{selectedOrder.car_model || "—"}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Year</span>
-                        <span>{selectedOrder.car_year || "—"}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Plate</span>
-                        <span className="font-mono">{selectedOrder.license_plate || "—"}</span>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Location */}
-                  <Card variant="glass">
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-base flex items-center gap-2">
-                        <MapPin className="w-4 h-4 text-primary" />
-                        Location
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm text-muted-foreground mb-3">
-                        {selectedOrder.location_address}
-                      </p>
-                      {selectedOrder.location_lat && selectedOrder.location_lng && (
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className="w-full"
-                          onClick={() => window.open(`https://www.google.com/maps?q=${selectedOrder.location_lat},${selectedOrder.location_lng}`, '_blank')}
-                        >
-                          <Navigation className="w-4 h-4 mr-2" />
-                          Open in Maps
-                        </Button>
-                      )}
-                    </CardContent>
-                  </Card>
-                </div>
-
-                {/* Mechanic Info */}
-                {mechanicProfile && (
-                  <Card variant="elevated">
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <User className="w-5 h-5 text-primary" />
-                        Assigned Mechanic
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="flex items-center gap-4">
-                        <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-                          <User className="w-8 h-8 text-primary" />
-                        </div>
-                        <div className="flex-1">
-                          <h3 className="font-semibold text-lg">{mechanicProfile.full_name}</h3>
-                          <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                            {mechanicRating && <span>★ {mechanicRating.toFixed(1)} Rating</span>}
-                          </div>
-                        </div>
-                        {mechanicProfile.phone && (
-                          <Button variant="outline" asChild>
-                            <a href={`tel:${mechanicProfile.phone}`}>
-                              <Phone className="w-4 h-4 mr-2" />
-                              Call
-                            </a>
-                          </Button>
-                        )}
-                      </div>
-
-                      {/* Real-time Map */}
-                      {(selectedOrder.status === 'assigned' || selectedOrder.status === 'in_progress') && selectedOrder.location_lat && selectedOrder.location_lng && (
-                        <div className="mt-4 rounded-xl overflow-hidden border border-border">
-                          <LeafletMap
-                            className="h-[250px]"
-                            center={[selectedOrder.location_lat, selectedOrder.location_lng]}
-                            clientPosition={[selectedOrder.location_lat, selectedOrder.location_lng]}
-                            mechanicPosition={mechanicLocation ? [mechanicLocation.latitude, mechanicLocation.longitude] : undefined}
-                            showRoute={!!mechanicLocation}
-                          />
-                          {!mechanicLocation && (
-                            <div className="bg-muted text-muted-foreground text-sm px-4 py-2 border-t border-border">
-                              Waiting for your mechanic to share their live location...
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                )}
-
-                {/* Problem Description */}
-                <Card variant="glass">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <Wrench className="w-4 h-4 text-primary" />
-                      Problem Description
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-sm text-muted-foreground">
-                      {selectedOrder.problem_description}
-                    </p>
-                  </CardContent>
+                        </CardContent>
+                      </Card>
+                    </div>
+                  )}
                 </Card>
-              </motion.div>
-            )}
-          </div>
+              );
+            })}
+          </motion.div>
         </div>
       </main>
       <Footer />
