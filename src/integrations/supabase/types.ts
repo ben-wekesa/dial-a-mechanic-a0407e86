@@ -221,9 +221,9 @@ export type Database = {
       service_requests: {
         Row: {
           admin_notes: string | null
-          car_make: string
-          car_model: string
-          car_year: number
+          car_make: string | null
+          car_model: string | null
+          car_year: number | null
           client_email: string
           client_id: string
           client_name: string
@@ -233,12 +233,12 @@ export type Database = {
           estimated_cost: number | null
           final_cost: number | null
           id: string
-          license_plate: string
+          license_plate: string | null
           location_address: string
           location_lat: number | null
           location_lng: number | null
           mechanic_id: string | null
-          problem_description: string
+          problem_description: string | null
           service_type: Database["public"]["Enums"]["service_type"]
           started_at: string | null
           status: Database["public"]["Enums"]["request_status"]
@@ -246,9 +246,9 @@ export type Database = {
         }
         Insert: {
           admin_notes?: string | null
-          car_make: string
-          car_model: string
-          car_year: number
+          car_make?: string | null
+          car_model?: string | null
+          car_year?: number | null
           client_email: string
           client_id: string
           client_name: string
@@ -258,12 +258,12 @@ export type Database = {
           estimated_cost?: number | null
           final_cost?: number | null
           id?: string
-          license_plate: string
+          license_plate?: string | null
           location_address: string
           location_lat?: number | null
           location_lng?: number | null
           mechanic_id?: string | null
-          problem_description: string
+          problem_description?: string | null
           service_type: Database["public"]["Enums"]["service_type"]
           started_at?: string | null
           status?: Database["public"]["Enums"]["request_status"]
@@ -271,9 +271,9 @@ export type Database = {
         }
         Update: {
           admin_notes?: string | null
-          car_make?: string
-          car_model?: string
-          car_year?: number
+          car_make?: string | null
+          car_model?: string | null
+          car_year?: number | null
           client_email?: string
           client_id?: string
           client_name?: string
@@ -283,12 +283,12 @@ export type Database = {
           estimated_cost?: number | null
           final_cost?: number | null
           id?: string
-          license_plate?: string
+          license_plate?: string | null
           location_address?: string
           location_lat?: number | null
           location_lng?: number | null
           mechanic_id?: string | null
-          problem_description?: string
+          problem_description?: string | null
           service_type?: Database["public"]["Enums"]["service_type"]
           started_at?: string | null
           status?: Database["public"]["Enums"]["request_status"]

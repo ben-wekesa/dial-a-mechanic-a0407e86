@@ -63,30 +63,33 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    // Format phone number - remove any spaces and ensure it starts with country code
-    let formattedPhone = to.replace(/\s+/g, "").replace(/^\+/, "");
-    
-    // If phone starts with 0, replace with 254 (Kenya)
-    if (formattedPhone.startsWith("0")) {
-      formattedPhone = "254" + formattedPhone.substring(1);
+    // Format phone number - keep leading + if provided, otherwise normalize common formats
+    let formattedPhone = to.replace(/\s+/g, "");
+    if (formattedPhone.startsWith("00")) {
+      formattedPhone = "+" + formattedPhone.substring(2);
+    } else if (formattedPhone.startsWith("0")) {
+      formattedPhone = "+254" + formattedPhone.substring(1);
+    } else if (!formattedPhone.startsWith("+")) {
+      // Assume already in international format without +
+      formattedPhone = "+" + formattedPhone;
     }
-    
-    // Encode message for URL - handle special characters
-    const encodedMessage = encodeURIComponent(message).replace(/%2B/g, "+");
 
-    const smsUrl = `https://sms.movesms.co.ke/api/compose?username=${encodeURIComponent(username)}&api_key=${encodeURIComponent(apiKey)}&sender=${encodeURIComponent(senderId)}&to=${formattedPhone}&message=${encodedMessage}&msgtype=5&dlr=0`;
+    // Encode fields for MoveSMS (keep + as %2B)
+    const encodedTo = encodeURIComponent(formattedPhone);
+    const encodedMessage = encodeURIComponent(message);
+
+    const smsUrl = `https://sms.movesms.co.ke/api/compose?username=${encodeURIComponent(username)}&api_key=${encodeURIComponent(apiKey)}&sender=${encodeURIComponent(senderId)}&to=${encodedTo}&message=${encodedMessage}&msgtype=5&dlr=0`;
 
     console.log(`Sending SMS to ${formattedPhone}`);
     console.log(`Message: ${message}`);
     
     try {
       const response = await fetchWithRetry(smsUrl, { method: "GET" }, 3, 45000);
-
       const responseText = await response.text();
-      console.log("SMS API Response:", responseText);
+      console.log("SMS API status:", response.status, "body:", responseText);
 
       if (!response.ok) {
-        console.error("SMS API error:", responseText);
+        console.error("SMS API error status:", response.status, "body:", responseText);
         return new Response(
           JSON.stringify({ error: "Failed to send SMS", details: responseText }),
           { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }

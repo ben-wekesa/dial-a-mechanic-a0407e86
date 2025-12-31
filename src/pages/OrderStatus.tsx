@@ -154,7 +154,7 @@ export default function OrderStatus() {
 
   // Subscribe to mechanic location updates
   useEffect(() => {
-    if (selectedOrder?.status === 'in_progress' && selectedOrder?.id) {
+    if ((selectedOrder?.status === 'assigned' || selectedOrder?.status === 'in_progress') && selectedOrder?.id) {
       const unsubscribe = subscribeToLocation(selectedOrder.id);
       return unsubscribe;
     }
@@ -265,7 +265,7 @@ export default function OrderStatus() {
                           </div>
                           <h3 className="font-medium">{getServiceTypeLabel(order.service_type)}</h3>
                           <p className="text-sm text-muted-foreground">
-                            {order.car_make} {order.car_model}
+                            {[order.car_make, order.car_model].filter(Boolean).join(" ") || "Vehicle details pending"}
                           </p>
                         </div>
                         <StatusIcon className="w-5 h-5 text-muted-foreground" />
@@ -365,19 +365,19 @@ export default function OrderStatus() {
                     <CardContent className="space-y-2 text-sm">
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Make</span>
-                        <span>{selectedOrder.car_make}</span>
+                        <span>{selectedOrder.car_make || "—"}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Model</span>
-                        <span>{selectedOrder.car_model}</span>
+                        <span>{selectedOrder.car_model || "—"}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Year</span>
-                        <span>{selectedOrder.car_year}</span>
+                        <span>{selectedOrder.car_year || "—"}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Plate</span>
-                        <span className="font-mono">{selectedOrder.license_plate}</span>
+                        <span className="font-mono">{selectedOrder.license_plate || "—"}</span>
                       </div>
                     </CardContent>
                   </Card>
@@ -440,7 +440,7 @@ export default function OrderStatus() {
                       </div>
 
                       {/* Real-time Map */}
-                      {selectedOrder.status === 'in_progress' && selectedOrder.location_lat && selectedOrder.location_lng && (
+                      {(selectedOrder.status === 'assigned' || selectedOrder.status === 'in_progress') && selectedOrder.location_lat && selectedOrder.location_lng && (
                         <div className="mt-4 rounded-xl overflow-hidden border border-border">
                           <LeafletMap
                             className="h-[250px]"
@@ -449,6 +449,11 @@ export default function OrderStatus() {
                             mechanicPosition={mechanicLocation ? [mechanicLocation.latitude, mechanicLocation.longitude] : undefined}
                             showRoute={!!mechanicLocation}
                           />
+                          {!mechanicLocation && (
+                            <div className="bg-muted text-muted-foreground text-sm px-4 py-2 border-t border-border">
+                              Waiting for your mechanic to share their live location...
+                            </div>
+                          )}
                         </div>
                       )}
                     </CardContent>

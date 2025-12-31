@@ -1,7 +1,6 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { ArrowRight, Shield, Clock, Award, Phone, Wrench, Car, MessageCircle } from "lucide-react";
-import heroImage from "@/assets/hero-mechanic.jpg";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
@@ -25,14 +24,14 @@ const Index = () => {
       {/* Hero Section */}
       <section className="relative pt-20 lg:pt-24 overflow-hidden">
         <div className="absolute inset-0">
-          <img 
-            src={heroImage} 
-            alt="Professional mechanic with diagnostic tool" 
-            className="w-full h-full object-cover opacity-20"
+          <div 
+            className="w-full h-full bg-cover bg-center"
+            style={{ backgroundImage: "url('/hero-roadside.png')" }}
+            aria-hidden
           />
         </div>
-        <div className="absolute inset-0 bg-gradient-hero" />
-        <div className="absolute inset-0 bg-gradient-glow opacity-50" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/55 to-background/70" />
+        <div className="absolute inset-0 bg-gradient-glow opacity-60" />
         
         <div className="relative container mx-auto px-4 py-16 lg:py-24">
           <div className="max-w-4xl mx-auto text-center space-y-8">

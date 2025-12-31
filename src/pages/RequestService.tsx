@@ -133,14 +133,14 @@ export default function RequestService() {
         client_email: formData.email,
         client_phone: formData.phone,
         service_type: formData.serviceType,
-        car_make: formData.carMake,
-        car_model: formData.carModel,
-        car_year: parseInt(formData.carYear),
-        license_plate: formData.licensePlate,
+        car_make: formData.carMake.trim() || null,
+        car_model: formData.carModel.trim() || null,
+        car_year: formData.carYear ? parseInt(formData.carYear, 10) : null,
+        license_plate: formData.licensePlate.trim() || null,
         location_address: formData.location,
         location_lat: locationCoords?.lat || null,
         location_lng: locationCoords?.lng || null,
-        problem_description: formData.description,
+        problem_description: formData.description.trim() || null,
       };
 
       const newRequest = await createRequest.mutateAsync(requestData);
@@ -310,7 +310,6 @@ export default function RequestService() {
                           placeholder="e.g., Toyota"
                           value={formData.carMake}
                           onChange={(e) => handleChange("carMake", e.target.value)}
-                          required
                         />
                       </div>
                       <div className="space-y-2">
@@ -320,7 +319,6 @@ export default function RequestService() {
                           placeholder="e.g., Camry"
                           value={formData.carModel}
                           onChange={(e) => handleChange("carModel", e.target.value)}
-                          required
                         />
                       </div>
                       <div className="space-y-2">
@@ -331,7 +329,6 @@ export default function RequestService() {
                           placeholder="e.g., 2020"
                           value={formData.carYear}
                           onChange={(e) => handleChange("carYear", e.target.value)}
-                          required
                         />
                       </div>
                       <div className="space-y-2">
@@ -341,7 +338,6 @@ export default function RequestService() {
                           placeholder="e.g., ABC-1234"
                           value={formData.licensePlate}
                           onChange={(e) => handleChange("licensePlate", e.target.value)}
-                          required
                         />
                       </div>
                     </CardContent>
@@ -465,7 +461,6 @@ export default function RequestService() {
                         rows={4}
                         value={formData.description}
                         onChange={(e) => handleChange("description", e.target.value)}
-                        required
                       />
                     </CardContent>
                   </Card>
