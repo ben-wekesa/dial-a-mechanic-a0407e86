@@ -169,7 +169,7 @@ export function Navbar({ transparentOnHero = false }: NavbarProps) {
               </Button>
             )}
             <Button variant="hero" size="sm" asChild>
-              <a href="tel:+1234567890">
+              <a href="tel:+254729219485">
                 <Phone className="w-4 h-4 mr-2" />
                 Emergency: 24/7
               </a>
@@ -252,7 +252,7 @@ export function Navbar({ transparentOnHero = false }: NavbarProps) {
                   </Button>
                 )}
                 <Button variant="hero" asChild>
-                  <a href="tel:+1234567890">
+                  <a href="tel:+254729219485">
                     <Phone className="w-4 h-4 mr-2" />
                     Emergency: 24/7
                   </a>

@@ -45,9 +45,9 @@ export function Footer() {
           <div className="space-y-4">
             <h4 className="font-semibold text-foreground">Contact Us</h4>
             <div className="flex flex-col gap-3">
-              <a href="tel:+1234567890" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors">
+              <a href="tel:+254729219485" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors">
                 <Phone className="w-4 h-4" />
-                +1 (234) 567-890
+                +254 729 219485
               </a>
               <a href="mailto:support@dialamechanic.com" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors">
                 <Mail className="w-4 h-4" />

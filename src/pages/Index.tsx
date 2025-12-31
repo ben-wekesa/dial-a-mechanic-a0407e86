@@ -74,7 +74,7 @@ const Index = () => {
                 </Link>
               </Button>
               <Button variant="glass" size="xl" asChild>
-                <a href="tel:+1234567890">
+                <a href="tel:+254729219485">
                   <Phone className="w-5 h-5 mr-2" />
                   Call Now: 24/7
                 </a>
@@ -307,9 +307,9 @@ const Index = () => {
                   </Link>
                 </Button>
                 <Button variant="outline" size="xl" asChild>
-                  <a href="tel:+1234567890">
+                  <a href="tel:+254729219485">
                     <Phone className="w-5 h-5 mr-2" />
-                    +1 (234) 567-890
+                    +254 729 219485
                   </a>
                 </Button>
               </div>
