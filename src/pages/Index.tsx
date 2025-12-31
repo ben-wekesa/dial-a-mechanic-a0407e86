@@ -23,12 +23,16 @@ const Index = () => {
       
       {/* Hero Section */}
       <section id="hero-section" className="relative pt-20 lg:pt-24 overflow-hidden">
-        <div className="absolute inset-0">
-          <div 
-            className="w-full h-full bg-cover bg-center"
-            style={{ backgroundImage: "url('/hero-roadside.png')" }}
-            aria-hidden
-          />
+        <div className="absolute inset-0" aria-hidden>
+          <picture className="block w-full h-full">
+            <source media="(max-width: 768px)" srcSet="/hero-roadside-mobile.png" />
+            <img
+              src="/hero-roadside.png"
+              alt=""
+              className="w-full h-full object-cover"
+              loading="eager"
+            />
+          </picture>
         </div>
         <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/55 to-background/70" />
         <div className="absolute inset-0 bg-gradient-glow opacity-60" />
