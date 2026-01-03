@@ -105,7 +105,7 @@ export function useServiceRequests() {
   });
 
   return {
-    requests,
+    requests: requests ?? [],
     isLoading,
     error,
     createRequest,
