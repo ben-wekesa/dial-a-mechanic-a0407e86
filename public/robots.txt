@@ -1,13 +1,15 @@
 # Robots.txt for Call A Mechanic Kenya
-# https://call-a-mechanic.ke
+# https://www.call-a-mechanic.co.ke
 
 User-agent: *
 
-# Allow all public pages
+# Allow public marketing pages
 Allow: /
 Allow: /request
-Allow: /orders
-Allow: /login
+
+# Disallow thin content and private pages
+Disallow: /orders
+Disallow: /login
 
 # Disallow admin and mechanic dashboards
 Disallow: /admin
@@ -23,4 +25,4 @@ Disallow: /_/
 Crawl-delay: 1
 
 # Sitemap location
-Sitemap: https://call-a-mechanic.ke/sitemap.xml
+Sitemap: https://www.call-a-mechanic.co.ke/sitemap.xml

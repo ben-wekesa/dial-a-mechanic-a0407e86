@@ -6,7 +6,7 @@
   
   <!-- Homepage - highest priority -->
   <url>
-    <loc>https://call-a-mechanic.ke/</loc>
+    <loc>https://www.call-a-mechanic.co.ke/</loc>
     <lastmod>2025-01-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
@@ -14,26 +14,10 @@
   
   <!-- Request Service - core conversion page -->
   <url>
-    <loc>https://call-a-mechanic.ke/request</loc>
+    <loc>https://www.call-a-mechanic.co.ke/request</loc>
     <lastmod>2025-01-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
-  </url>
-  
-  <!-- Order Tracking -->
-  <url>
-    <loc>https://call-a-mechanic.ke/orders</loc>
-    <lastmod>2025-01-03</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
-  </url>
-  
-  <!-- Login -->
-  <url>
-    <loc>https://call-a-mechanic.ke/login</loc>
-    <lastmod>2025-01-03</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
   </url>
 
 </urlset>
