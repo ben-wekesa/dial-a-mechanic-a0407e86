@@ -24,6 +24,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useServiceRequests } from "@/hooks/useServiceRequests";
 import { useMechanicLocation } from "@/hooks/useMechanicLocation";
 import { supabase } from "@/integrations/supabase/client";
+import { cn } from "@/lib/utils";
 import type { Database } from "@/integrations/supabase/types";
 
 type RequestStatus = Database["public"]["Enums"]["request_status"];

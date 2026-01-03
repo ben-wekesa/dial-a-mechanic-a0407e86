@@ -374,8 +374,8 @@ export default function RequestService() {
                           />
                           <Button
                             type="button"
-                            variant="secondary"
                             onClick={handleGetLocation}
+                            className="btn-glow-orange bg-primary text-primary-foreground hover:bg-primary/90 font-semibold"
                           >
                             <MapPin className="w-4 h-4 mr-2" />
                             Detect
