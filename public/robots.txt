@@ -1,14 +1,26 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
+# Robots.txt for Call A Mechanic Kenya
+# https://call-a-mechanic.ke
 
 User-agent: *
+
+# Allow all public pages
 Allow: /
+Allow: /request
+Allow: /orders
+Allow: /login
+
+# Disallow admin and mechanic dashboards
+Disallow: /admin
+Disallow: /admin/*
+Disallow: /mechanic
+Disallow: /mechanic/*
+
+# Disallow API and internal routes
+Disallow: /api/
+Disallow: /_/
+
+# Crawl-delay for responsible crawling
+Crawl-delay: 1
+
+# Sitemap location
+Sitemap: https://call-a-mechanic.ke/sitemap.xml
