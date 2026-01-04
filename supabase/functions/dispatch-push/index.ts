@@ -1,4 +1,3 @@
-import webpush from "https://esm.sh/web-push@3.6.7";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -21,9 +20,84 @@ if (!vapidPublicKey || !vapidPrivateKey) {
   throw new Error("Missing VAPID keys. Set PUSH_VAPID_PUBLIC_KEY and PUSH_VAPID_PRIVATE_KEY secrets.");
 }
 
-webpush.setVapidDetails(contactEmail, vapidPublicKey, vapidPrivateKey);
-
 const supabase = createClient(supabaseUrl, supabaseKey);
+
+// Helper functions for base64url encoding/decoding
+function base64UrlEncode(data: Uint8Array): string {
+  const base64 = btoa(String.fromCharCode(...data));
+  return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function base64UrlDecode(str: string): Uint8Array {
+  str = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (str.length % 4) str += '=';
+  const binary = atob(str);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+// Create JWT for VAPID authentication
+async function createVapidJwt(audience: string): Promise<string> {
+  const header = { typ: "JWT", alg: "ES256" };
+  const now = Math.floor(Date.now() / 1000);
+  const payload = {
+    aud: audience,
+    exp: now + 12 * 60 * 60, // 12 hours
+    sub: contactEmail,
+  };
+
+  const headerB64 = base64UrlEncode(new TextEncoder().encode(JSON.stringify(header)));
+  const payloadB64 = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)));
+  const unsignedToken = `${headerB64}.${payloadB64}`;
+
+  // Import private key - VAPID private keys are raw 32-byte values
+  const privateKeyBytes = base64UrlDecode(vapidPrivateKey);
+  
+  // Create the key pair for ECDSA P-256
+  const cryptoKey = await crypto.subtle.importKey(
+    "pkcs8",
+    await createPkcs8FromRaw(privateKeyBytes),
+    { name: "ECDSA", namedCurve: "P-256" },
+    false,
+    ["sign"]
+  );
+
+  // Sign the token
+  const signature = await crypto.subtle.sign(
+    { name: "ECDSA", hash: "SHA-256" },
+    cryptoKey,
+    new TextEncoder().encode(unsignedToken)
+  );
+
+  const signatureB64 = base64UrlEncode(new Uint8Array(signature));
+
+  return `${unsignedToken}.${signatureB64}`;
+}
+
+// Convert raw private key to PKCS8 format
+async function createPkcs8FromRaw(rawKey: Uint8Array): Promise<ArrayBuffer> {
+  // PKCS8 header for ECDSA P-256
+  const pkcs8Header = new Uint8Array([
+    0x30, 0x41, // SEQUENCE, length 65
+    0x02, 0x01, 0x00, // INTEGER, version 0
+    0x30, 0x13, // SEQUENCE, length 19
+    0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01, // OID 1.2.840.10045.2.1 (ecPublicKey)
+    0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, // OID 1.2.840.10045.3.1.7 (P-256)
+    0x04, 0x27, // OCTET STRING, length 39
+    0x30, 0x25, // SEQUENCE, length 37
+    0x02, 0x01, 0x01, // INTEGER, version 1
+    0x04, 0x20, // OCTET STRING, length 32
+  ]);
+  
+  const result = new Uint8Array(pkcs8Header.length + rawKey.length);
+  result.set(pkcs8Header);
+  result.set(rawKey, pkcs8Header.length);
+  
+  return result.buffer;
+}
 
 interface StoredNotification {
   id: string;
@@ -82,6 +156,8 @@ Deno.serve(async (req) => {
     });
   }
 
+  console.log("Processing push notification for:", notificationId);
+
   const { data: notification, error: notificationError } = await supabase
     .from("notifications")
     .select("id, user_id, title, message, data")
@@ -110,6 +186,7 @@ Deno.serve(async (req) => {
   }
 
   if (!subscriptions || subscriptions.length === 0) {
+    console.log("No push subscriptions found for user");
     return new Response(JSON.stringify({ dispatched: 0, removed: 0 }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -119,39 +196,53 @@ Deno.serve(async (req) => {
   let dispatched = 0;
   let removed = 0;
 
+  const pushPayload = JSON.stringify({
+    title: notification.title,
+    body: notification.message,
+    data: notification.data ?? {},
+    notification_id: notification.id,
+  });
+
   await Promise.all(
     subscriptions.map(async (subscription: StoredSubscription) => {
       try {
-        await webpush.sendNotification(
-          {
-            endpoint: subscription.endpoint,
-            keys: {
-              p256dh: subscription.p256dh,
-              auth: subscription.auth,
-            },
+        const url = new URL(subscription.endpoint);
+        const audience = `${url.protocol}//${url.host}`;
+        
+        const jwt = await createVapidJwt(audience);
+        
+        const response = await fetch(subscription.endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "TTL": "86400",
+            "Authorization": `vapid t=${jwt}, k=${vapidPublicKey}`,
           },
-          JSON.stringify({
-            title: notification.title,
-            body: notification.message,
-            data: notification.data ?? {},
-            notification_id: notification.id,
-          })
-        );
-        dispatched += 1;
-      } catch (unknownError) {
-        const error = unknownError as { status?: number; statusCode?: number } | undefined;
-        const status = error?.statusCode ?? error?.status ?? 0;
-        console.error("Push delivery failed", subscription.endpoint, unknownError);
-        if (status === 404 || status === 410) {
-          removed += 1;
-          await supabase
-            .from("push_subscriptions")
-            .delete()
-            .eq("id", subscription.id);
+          body: pushPayload,
+        });
+
+        if (response.ok) {
+          dispatched += 1;
+          console.log("Push sent successfully to:", subscription.endpoint);
+        } else {
+          const status = response.status;
+          console.error("Push delivery failed", subscription.endpoint, status);
+          
+          if (status === 404 || status === 410) {
+            removed += 1;
+            await supabase
+              .from("push_subscriptions")
+              .delete()
+              .eq("id", subscription.id);
+          }
         }
+      } catch (unknownError) {
+        console.error("Push delivery error", subscription.endpoint, unknownError);
       }
     })
   );
+
+  console.log(`Push dispatch complete: ${dispatched} sent, ${removed} removed`);
 
   return new Response(JSON.stringify({ dispatched, removed }), {
     status: 200,
