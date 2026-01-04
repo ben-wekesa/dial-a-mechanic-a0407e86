@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -8,40 +9,136 @@ const corsHeaders = {
 interface SMSRequest {
   to: string;
   message: string;
+  request_id?: string;
 }
 
-// Retry fetch with timeout and retries
-async function fetchWithRetry(url: string, options: RequestInit = {}, retries = 3, timeout = 30000): Promise<Response> {
-  for (let attempt = 1; attempt <= retries; attempt++) {
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), timeout);
-      
-      const response = await fetch(url, {
-        ...options,
-        signal: controller.signal,
-      });
-      
-      clearTimeout(timeoutId);
-      return response;
-    } catch (error: any) {
-      console.log(`Attempt ${attempt}/${retries} failed:`, error.message);
-      if (attempt === retries) throw error;
-      // Wait before retry with exponential backoff
-      await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
-    }
+// Initialize Supabase client for logging
+const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+// Log SMS attempt to database
+async function logSmsAttempt(
+  recipient: string,
+  message: string,
+  requestId: string | null,
+  attemptLabel: string,
+  statusCode: number | null,
+  responseBody: string | null,
+  success: boolean,
+  errorMessage: string | null
+) {
+  try {
+    await supabase.from("sms_delivery_logs").insert({
+      recipient,
+      message_preview: message.substring(0, 100),
+      request_id: requestId,
+      attempt_label: attemptLabel,
+      movesms_status_code: statusCode,
+      movesms_response_body: responseBody?.substring(0, 500),
+      success,
+      error_message: errorMessage,
+    });
+  } catch (err) {
+    console.error("Failed to log SMS attempt:", err);
   }
-  throw new Error("All retry attempts failed");
+}
+
+// Format phone number to digits-only international format (no +)
+function formatPhoneDigitsOnly(phone: string): string {
+  // Remove all whitespace
+  let cleaned = phone.replace(/\s+/g, "");
+  
+  // Remove the + prefix if present
+  if (cleaned.startsWith("+")) {
+    cleaned = cleaned.substring(1);
+  }
+  
+  // Handle 00 prefix (international)
+  if (cleaned.startsWith("00")) {
+    cleaned = cleaned.substring(2);
+  }
+  
+  // Handle local Kenyan numbers starting with 0
+  if (cleaned.startsWith("0") && cleaned.length === 10) {
+    cleaned = "254" + cleaned.substring(1);
+  }
+  
+  // If it's already in international format without +, return as-is
+  return cleaned;
+}
+
+// Try sending SMS with a specific format
+async function trySendSms(
+  phone: string,
+  message: string,
+  username: string,
+  apiKey: string,
+  senderId: string,
+  msgtype: string,
+  attemptLabel: string,
+  requestId: string | null
+): Promise<{ success: boolean; statusCode: number; body: string }> {
+  const encodedTo = encodeURIComponent(phone);
+  const encodedMessage = encodeURIComponent(message);
+  
+  const smsUrl = `https://sms.movesms.co.ke/api/compose?username=${encodeURIComponent(username)}&api_key=${encodeURIComponent(apiKey)}&sender=${encodeURIComponent(senderId)}&to=${encodedTo}&message=${encodedMessage}&msgtype=${msgtype}&dlr=0`;
+
+  console.log(`[${attemptLabel}] Sending SMS to ${phone} with msgtype=${msgtype}`);
+  
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
+    
+    const response = await fetch(smsUrl, { 
+      method: "GET",
+      signal: controller.signal,
+    });
+    
+    clearTimeout(timeoutId);
+    const responseText = await response.text();
+    
+    console.log(`[${attemptLabel}] Response: status=${response.status}, body=${responseText}`);
+    
+    const success = response.ok && !responseText.toLowerCase().includes("error");
+    
+    await logSmsAttempt(
+      phone,
+      message,
+      requestId,
+      attemptLabel,
+      response.status,
+      responseText,
+      success,
+      success ? null : `HTTP ${response.status}: ${responseText}`
+    );
+    
+    return { success, statusCode: response.status, body: responseText };
+  } catch (error: any) {
+    console.error(`[${attemptLabel}] Fetch error:`, error.message);
+    
+    await logSmsAttempt(
+      phone,
+      message,
+      requestId,
+      attemptLabel,
+      null,
+      null,
+      false,
+      error.message
+    );
+    
+    return { success: false, statusCode: 0, body: error.message };
+  }
 }
 
 const handler = async (req: Request): Promise<Response> => {
-  // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { to, message }: SMSRequest = await req.json();
+    const { to, message, request_id }: SMSRequest = await req.json();
 
     if (!to || !message) {
       console.error("Missing required fields: to or message");
@@ -56,62 +153,67 @@ const handler = async (req: Request): Promise<Response> => {
     const senderId = Deno.env.get("MOVESMS_SENDER_ID");
 
     if (!username || !apiKey || !senderId) {
-      console.error("Missing SMS configuration - username:", !!username, "apiKey:", !!apiKey, "senderId:", !!senderId);
+      console.error("Missing SMS configuration");
+      await logSmsAttempt(to, message, request_id || null, "CONFIG_ERROR", null, null, false, "Missing SMS configuration");
       return new Response(
         JSON.stringify({ error: "SMS service not configured" }),
         { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
     }
 
-    // Format phone number - keep leading + if provided, otherwise normalize common formats
-    let formattedPhone = to.replace(/\s+/g, "");
-    if (formattedPhone.startsWith("00")) {
-      formattedPhone = "+" + formattedPhone.substring(2);
-    } else if (formattedPhone.startsWith("0")) {
-      formattedPhone = "+254" + formattedPhone.substring(1);
-    } else if (!formattedPhone.startsWith("+")) {
-      // Assume already in international format without +
-      formattedPhone = "+" + formattedPhone;
-    }
+    // Format phone to digits-only (no + prefix)
+    const digitsOnlyPhone = formatPhoneDigitsOnly(to);
+    console.log(`Original phone: ${to} -> Digits-only: ${digitsOnlyPhone}`);
 
-    // Encode fields for MoveSMS (keep + as %2B)
-    const encodedTo = encodeURIComponent(formattedPhone);
-    const encodedMessage = encodeURIComponent(message);
-
-    const smsUrl = `https://sms.movesms.co.ke/api/compose?username=${encodeURIComponent(username)}&api_key=${encodeURIComponent(apiKey)}&sender=${encodeURIComponent(senderId)}&to=${encodedTo}&message=${encodedMessage}&msgtype=5&dlr=0`;
-
-    console.log(`Sending SMS to ${formattedPhone}`);
-    console.log(`Message: ${message}`);
+    // Attempt A: Digits-only with msgtype=5 (flash/priority)
+    let result = await trySendSms(
+      digitsOnlyPhone, message, username, apiKey, senderId, "5", "A_DIGITS_MSGTYPE5", request_id || null
+    );
     
-    try {
-      const response = await fetchWithRetry(smsUrl, { method: "GET" }, 3, 45000);
-      const responseText = await response.text();
-      console.log("SMS API status:", response.status, "body:", responseText);
-
-      if (!response.ok) {
-        console.error("SMS API error status:", response.status, "body:", responseText);
-        return new Response(
-          JSON.stringify({ error: "Failed to send SMS", details: responseText }),
-          { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
-        );
-      }
-
+    if (result.success) {
       return new Response(
-        JSON.stringify({ success: true, response: responseText }),
-        { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
-    } catch (fetchError: any) {
-      console.error("SMS fetch error after retries:", fetchError.message);
-      // Return success anyway to not block the main flow - SMS is non-critical
-      return new Response(
-        JSON.stringify({ 
-          success: false, 
-          error: "SMS delivery attempted but timed out. Message may still be delivered.",
-          details: fetchError.message 
-        }),
+        JSON.stringify({ success: true, attempt: "A", response: result.body }),
         { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
     }
+
+    // Attempt B: Digits-only with msgtype=0 (standard text)
+    result = await trySendSms(
+      digitsOnlyPhone, message, username, apiKey, senderId, "0", "B_DIGITS_MSGTYPE0", request_id || null
+    );
+    
+    if (result.success) {
+      return new Response(
+        JSON.stringify({ success: true, attempt: "B", response: result.body }),
+        { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
+    // Attempt C: With + prefix and msgtype=5 (original format, for comparison)
+    const plusPhone = digitsOnlyPhone.startsWith("254") ? "+" + digitsOnlyPhone : to;
+    result = await trySendSms(
+      plusPhone, message, username, apiKey, senderId, "5", "C_PLUS_MSGTYPE5", request_id || null
+    );
+    
+    if (result.success) {
+      return new Response(
+        JSON.stringify({ success: true, attempt: "C", response: result.body }),
+        { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
+    // All attempts failed
+    console.error("All SMS attempts failed");
+    return new Response(
+      JSON.stringify({ 
+        success: false, 
+        error: "All SMS delivery attempts failed",
+        lastStatus: result.statusCode,
+        lastBody: result.body
+      }),
+      { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
+    );
+    
   } catch (error: any) {
     console.error("Error in send-sms function:", error);
     return new Response(

@@ -17,6 +17,7 @@ import AdminRequests from "./pages/admin/AdminRequests";
 import AdminMechanics from "./pages/admin/AdminMechanics";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminSettings from "./pages/admin/AdminSettings";
+import AdminSmsLogs from "./pages/admin/AdminSmsLogs";
 import MechanicDashboard from "./pages/mechanic/MechanicDashboard";
 import MechanicJobs from "./pages/mechanic/MechanicJobs";
 import MechanicSettings from "./pages/mechanic/MechanicSettings";
@@ -70,6 +71,11 @@ const App = () => (
               <Route path="/admin/settings" element={
                 <ProtectedRoute requiredRole="admin">
                   <AdminSettings />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin/sms-logs" element={
+                <ProtectedRoute requiredRole="admin">
+                  <AdminSmsLogs />
                 </ProtectedRoute>
               } />
               

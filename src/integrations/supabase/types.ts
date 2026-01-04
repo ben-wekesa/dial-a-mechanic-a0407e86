@@ -304,6 +304,53 @@ export type Database = {
           },
         ]
       }
+      sms_delivery_logs: {
+        Row: {
+          attempt_label: string
+          created_at: string
+          error_message: string | null
+          id: string
+          message_preview: string
+          movesms_response_body: string | null
+          movesms_status_code: number | null
+          recipient: string
+          request_id: string | null
+          success: boolean
+        }
+        Insert: {
+          attempt_label: string
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          message_preview: string
+          movesms_response_body?: string | null
+          movesms_status_code?: number | null
+          recipient: string
+          request_id?: string | null
+          success?: boolean
+        }
+        Update: {
+          attempt_label?: string
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          message_preview?: string
+          movesms_response_body?: string | null
+          movesms_status_code?: number | null
+          recipient?: string
+          request_id?: string | null
+          success?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sms_delivery_logs_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
