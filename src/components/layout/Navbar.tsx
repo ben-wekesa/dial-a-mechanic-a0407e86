@@ -31,7 +31,7 @@ export function Navbar({ transparentOnHero = false }: NavbarProps) {
   const [isHeroVisible, setIsHeroVisible] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, profile, role, signOut, loading } = useAuth();
+  const { user, profile, role, roles, signOut, loading, hasRole } = useAuth();
 
   useEffect(() => {
     if (!transparentOnHero) return;
@@ -53,16 +53,10 @@ export function Navbar({ transparentOnHero = false }: NavbarProps) {
     navigate("/");
   };
 
-  const getDashboardLink = () => {
-    if (role === "admin") return "/admin";
-    if (role === "mechanic") return "/mechanic";
-    return "/orders";
-  };
-
-  const getDashboardLabel = () => {
-    if (role === "admin") return "Admin Dashboard";
-    if (role === "mechanic") return "Mechanic Dashboard";
-    return "My Orders";
+  const getSettingsLink = () => {
+    if (role === "admin") return "/admin/settings";
+    if (role === "mechanic") return "/mechanic/settings";
+    return "/settings";
   };
 
   return (
@@ -107,18 +101,31 @@ export function Navbar({ transparentOnHero = false }: NavbarProps) {
               </Link>
             ))}
             
-            {/* Role-specific dashboard link */}
-            {user && (role === "admin" || role === "mechanic") && (
+            {/* Role-specific dashboard links */}
+            {user && hasRole("admin") && (
               <Link
-                to={getDashboardLink()}
+                to="/admin"
                 className={cn(
                   "px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200",
-                  location.pathname.startsWith(getDashboardLink())
+                  location.pathname.startsWith("/admin")
                     ? "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:text-foreground hover:bg-secondary"
                 )}
               >
-                {getDashboardLabel()}
+                Admin Dashboard
+              </Link>
+            )}
+            {user && hasRole("mechanic") && (
+              <Link
+                to="/mechanic"
+                className={cn(
+                  "px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200",
+                  location.pathname.startsWith("/mechanic")
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                )}
+              >
+                Mechanic Dashboard
               </Link>
             )}
           </div>
@@ -153,11 +160,25 @@ export function Navbar({ transparentOnHero = false }: NavbarProps) {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => navigate(getDashboardLink())}>
-                    <LayoutDashboard className="w-4 h-4 mr-2" />
-                    {getDashboardLabel()}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate(role === "admin" ? "/admin/settings" : role === "mechanic" ? "/mechanic/settings" : "/settings")}>
+                  {hasRole("admin") && (
+                    <DropdownMenuItem onClick={() => navigate("/admin")}>
+                      <LayoutDashboard className="w-4 h-4 mr-2" />
+                      Admin Dashboard
+                    </DropdownMenuItem>
+                  )}
+                  {hasRole("mechanic") && (
+                    <DropdownMenuItem onClick={() => navigate("/mechanic")}>
+                      <LayoutDashboard className="w-4 h-4 mr-2" />
+                      Mechanic Dashboard
+                    </DropdownMenuItem>
+                  )}
+                  {!hasRole("admin") && !hasRole("mechanic") && (
+                    <DropdownMenuItem onClick={() => navigate("/orders")}>
+                      <LayoutDashboard className="w-4 h-4 mr-2" />
+                      My Orders
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem onClick={() => navigate(getSettingsLink())}>
                     <Settings className="w-4 h-4 mr-2" />
                     Settings
                   </DropdownMenuItem>
@@ -223,19 +244,33 @@ export function Navbar({ transparentOnHero = false }: NavbarProps) {
                 </Link>
               ))}
               
-              {/* Role-specific dashboard link for mobile */}
-              {user && (role === "admin" || role === "mechanic") && (
+              {/* Role-specific dashboard links for mobile */}
+              {user && hasRole("admin") && (
                 <Link
-                  to={getDashboardLink()}
+                  to="/admin"
                   onClick={() => setIsOpen(false)}
                   className={cn(
                     "px-4 py-3 rounded-lg text-sm font-medium transition-all",
-                    location.pathname.startsWith(getDashboardLink())
+                    location.pathname.startsWith("/admin")
                       ? "bg-primary/10 text-primary"
                       : "text-muted-foreground hover:text-foreground hover:bg-secondary"
                   )}
                 >
-                  {getDashboardLabel()}
+                  Admin Dashboard
+                </Link>
+              )}
+              {user && hasRole("mechanic") && (
+                <Link
+                  to="/mechanic"
+                  onClick={() => setIsOpen(false)}
+                  className={cn(
+                    "px-4 py-3 rounded-lg text-sm font-medium transition-all",
+                    location.pathname.startsWith("/mechanic")
+                      ? "bg-primary/10 text-primary"
+                      : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                  )}
+                >
+                  Mechanic Dashboard
                 </Link>
               )}
               

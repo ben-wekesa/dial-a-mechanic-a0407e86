@@ -12,6 +12,8 @@ import {
   Mail,
   MapPin,
   Loader2,
+  Wrench,
+  CheckCircle,
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,6 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
 import {
   Form,
   FormControl,
@@ -42,9 +45,10 @@ const profileSchema = z.object({
 type ProfileFormValues = z.infer<typeof profileSchema>;
 
 export default function AdminSettings() {
-  const { profile, user, refetchProfile } = useAuth();
+  const { profile, user, refetchProfile, hasRole, refetchRoles } = useAuth();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [isBecomingMechanic, setIsBecomingMechanic] = useState(false);
   
   const [businessSettings, setBusinessSettings] = useState({
     businessName: "Call A Mechanic",
@@ -114,6 +118,61 @@ export default function AdminSettings() {
       title: "Notifications Updated",
       description: "Notification preferences have been saved.",
     });
+  };
+
+  const handleBecomeMechanic = async () => {
+    if (!user) return;
+    
+    setIsBecomingMechanic(true);
+    try {
+      // First, add mechanic role to user_roles
+      const { error: roleError } = await supabase
+        .from("user_roles")
+        .insert({
+          user_id: user.id,
+          role: "mechanic" as const,
+        });
+
+      if (roleError) {
+        if (roleError.code === "23505") {
+          // Already has this role
+          toast({
+            title: "Already a Mechanic",
+            description: "You already have the mechanic role.",
+          });
+          return;
+        }
+        throw roleError;
+      }
+
+      // Then, create entry in mechanics table
+      const { error: mechanicError } = await supabase
+        .from("mechanics")
+        .insert({
+          user_id: user.id,
+          is_available: true,
+          specializations: [],
+        });
+
+      if (mechanicError && mechanicError.code !== "23505") {
+        throw mechanicError;
+      }
+
+      await refetchRoles();
+
+      toast({
+        title: "Success!",
+        description: "You now have access to the Mechanic Portal. You can switch between Admin and Mechanic dashboards from the navigation menu.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to add mechanic role",
+        variant: "destructive",
+      });
+    } finally {
+      setIsBecomingMechanic(false);
+    }
   };
 
   return (
@@ -211,6 +270,63 @@ export default function AdminSettings() {
                     </Button>
                   </form>
                 </Form>
+              </CardContent>
+            </Card>
+
+            {/* Become a Mechanic Card */}
+            <Card variant="elevated" className="mt-6">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Wrench className="w-5 h-5 text-primary" />
+                  Mechanic Access
+                </CardTitle>
+                <CardDescription>
+                  As an admin, you can also access the mechanic portal to handle jobs directly
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {hasRole("mechanic") ? (
+                  <div className="flex items-center gap-3 p-4 bg-success/10 rounded-lg border border-success/20">
+                    <CheckCircle className="w-5 h-5 text-success" />
+                    <div>
+                      <p className="font-medium text-success">Mechanic Access Enabled</p>
+                      <p className="text-sm text-muted-foreground">
+                        You can access the Mechanic Dashboard from the navigation menu
+                      </p>
+                    </div>
+                    <Badge variant="completed" className="ml-auto">Active</Badge>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <p className="text-sm text-muted-foreground">
+                      Enable mechanic access to receive job assignments and access the mechanic portal. 
+                      This will allow you to:
+                    </p>
+                    <ul className="text-sm text-muted-foreground list-disc list-inside space-y-1">
+                      <li>Receive job assignments</li>
+                      <li>Track your location for clients</li>
+                      <li>Update job status directly</li>
+                      <li>View your job history</li>
+                    </ul>
+                    <Button 
+                      onClick={handleBecomeMechanic} 
+                      disabled={isBecomingMechanic}
+                      className="mt-2"
+                    >
+                      {isBecomingMechanic ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Enabling...
+                        </>
+                      ) : (
+                        <>
+                          <Wrench className="w-4 h-4 mr-2" />
+                          Enable Mechanic Access
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
