@@ -23,6 +23,7 @@ interface AuthContextType {
   signUp: (email: string, password: string, fullName: string, phone?: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
+  refetchProfile: () => Promise<void>;
   isAdmin: boolean;
   isMechanic: boolean;
   isClient: boolean;
@@ -141,6 +142,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const refetchProfile = async () => {
+    if (user) {
+      await fetchProfile(user.id);
+    }
+  };
+
   const value = {
     user,
     session,
@@ -150,6 +157,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signUp,
     signIn,
     signOut,
+    refetchProfile,
     isAdmin: role === "admin",
     isMechanic: role === "mechanic",
     isClient: role === "client" || role === null,

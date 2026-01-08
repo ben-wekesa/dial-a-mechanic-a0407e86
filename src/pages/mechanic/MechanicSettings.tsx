@@ -31,6 +31,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { MechanicLayout } from "@/components/layout/MechanicLayout";
 import { useMechanics } from "@/hooks/useMechanics";
+import { AvatarUpload } from "@/components/profile/AvatarUpload";
 
 const profileSchema = z.object({
   fullName: z.string().min(2, "Full name is required"),
@@ -40,7 +41,7 @@ const profileSchema = z.object({
 type ProfileFormValues = z.infer<typeof profileSchema>;
 
 export default function MechanicSettings() {
-  const { profile, user } = useAuth();
+  const { profile, user, refetchProfile } = useAuth();
   const { mechanics } = useMechanics();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
@@ -71,6 +72,8 @@ export default function MechanicSettings() {
         .eq("id", user.id);
 
       if (error) throw error;
+
+      await refetchProfile();
 
       toast({
         title: "Profile Updated",
@@ -165,7 +168,10 @@ export default function MechanicSettings() {
           </CardHeader>
           <CardContent>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmitProfile)} className="space-y-4">
+              <form onSubmit={form.handleSubmit(onSubmitProfile)} className="space-y-6">
+                {/* Avatar Upload */}
+                <AvatarUpload currentAvatarUrl={profile?.avatar_url} size="lg" />
+
                 <FormField
                   control={form.control}
                   name="fullName"
