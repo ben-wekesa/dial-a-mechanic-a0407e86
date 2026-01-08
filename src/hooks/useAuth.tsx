@@ -19,14 +19,17 @@ interface AuthContextType {
   session: Session | null;
   profile: Profile | null;
   role: AppRole | null;
+  roles: AppRole[];
   loading: boolean;
   signUp: (email: string, password: string, fullName: string, phone?: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   refetchProfile: () => Promise<void>;
+  refetchRoles: () => Promise<void>;
   isAdmin: boolean;
   isMechanic: boolean;
   isClient: boolean;
+  hasRole: (role: AppRole) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -36,6 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
+  const [roles, setRoles] = useState<AppRole[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
@@ -52,11 +56,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const fetchRole = async (userId: string) => {
+    // Fetch primary role
     const { data, error } = await supabase.rpc("get_user_role", { _user_id: userId });
     if (!error && data) {
       setRole(data as AppRole);
     } else {
-      setRole("client"); // Default role
+      setRole("client");
+    }
+    
+    // Fetch all roles
+    const { data: allRoles, error: rolesError } = await supabase.rpc("get_user_roles", { _user_id: userId });
+    if (!rolesError && allRoles) {
+      setRoles(allRoles as AppRole[]);
+    } else {
+      setRoles(["client"]);
     }
   };
 
@@ -148,19 +161,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const refetchRoles = async () => {
+    if (user) {
+      await fetchRole(user.id);
+    }
+  };
+
+  const hasRole = (checkRole: AppRole) => roles.includes(checkRole);
+
   const value = {
     user,
     session,
     profile,
     role,
+    roles,
     loading,
     signUp,
     signIn,
     signOut,
     refetchProfile,
+    refetchRoles,
     isAdmin: role === "admin",
-    isMechanic: role === "mechanic",
+    isMechanic: roles.includes("mechanic"),
     isClient: role === "client" || role === null,
+    hasRole,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

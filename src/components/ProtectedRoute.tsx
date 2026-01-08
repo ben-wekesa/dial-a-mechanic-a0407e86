@@ -13,7 +13,7 @@ export function ProtectedRoute({
   requiredRole,
   allowedRoles 
 }: ProtectedRouteProps) {
-  const { user, role, loading } = useAuth();
+  const { user, role, roles, loading, hasRole } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -31,13 +31,13 @@ export function ProtectedRoute({
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  // Check if user has required role
-  if (requiredRole && role !== requiredRole) {
+  // Check if user has required role (check all roles, not just primary)
+  if (requiredRole && !hasRole(requiredRole)) {
     return <Navigate to="/" replace />;
   }
 
   // Check if user has one of allowed roles
-  if (allowedRoles && role && !allowedRoles.includes(role)) {
+  if (allowedRoles && !allowedRoles.some(r => hasRole(r))) {
     return <Navigate to="/" replace />;
   }
 
