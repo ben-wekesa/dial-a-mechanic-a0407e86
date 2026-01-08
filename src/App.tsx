@@ -22,6 +22,7 @@ import MechanicDashboard from "./pages/mechanic/MechanicDashboard";
 import MechanicJobs from "./pages/mechanic/MechanicJobs";
 import MechanicSettings from "./pages/mechanic/MechanicSettings";
 import MechanicHistory from "./pages/mechanic/MechanicHistory";
+import ClientSettings from "./pages/ClientSettings";
 
 const queryClient = new QueryClient();
 
@@ -46,6 +47,11 @@ const App = () => (
               <Route path="/request" element={<RequestService />} />
               <Route path="/orders" element={<OrderStatus />} />
               <Route path="/login" element={<Login />} />
+              <Route path="/settings" element={
+                <ProtectedRoute>
+                  <ClientSettings />
+                </ProtectedRoute>
+              } />
               
               {/* Admin Routes */}
               <Route path="/admin" element={

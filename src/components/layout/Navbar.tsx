@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Wrench, Phone, User, LogOut, LayoutDashboard } from "lucide-react";
+import { Menu, X, Wrench, Phone, User, LogOut, LayoutDashboard, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
@@ -131,9 +132,12 @@ export function Navbar({ transparentOnHero = false }: NavbarProps) {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="sm" className="gap-2">
-                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                      <User className="w-4 h-4 text-primary" />
-                    </div>
+                    <Avatar className="w-8 h-8">
+                      <AvatarImage src={profile?.avatar_url || undefined} alt={profile?.full_name || "User"} />
+                      <AvatarFallback className="bg-primary/10">
+                        <User className="w-4 h-4 text-primary" />
+                      </AvatarFallback>
+                    </Avatar>
                     <span className="max-w-[100px] truncate">
                       {profile?.full_name || "User"}
                     </span>
@@ -152,6 +156,10 @@ export function Navbar({ transparentOnHero = false }: NavbarProps) {
                   <DropdownMenuItem onClick={() => navigate(getDashboardLink())}>
                     <LayoutDashboard className="w-4 h-4 mr-2" />
                     {getDashboardLabel()}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate(role === "admin" ? "/admin/settings" : role === "mechanic" ? "/mechanic/settings" : "/settings")}>
+                    <Settings className="w-4 h-4 mr-2" />
+                    Settings
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleSignOut} className="text-destructive">
