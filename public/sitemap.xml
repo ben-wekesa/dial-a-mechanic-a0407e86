@@ -1,23 +1,52 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
         http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
   
-  <!-- Homepage - highest priority -->
+  <!-- Homepage - highest priority, optimized for "mechanic near me" -->
   <url>
     <loc>https://www.call-a-mechanic.co.ke/</loc>
-    <lastmod>2025-01-03</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-01-13</lastmod>
+    <changefreq>daily</changefreq>
     <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en-ke" href="https://www.call-a-mechanic.co.ke/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.call-a-mechanic.co.ke/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.call-a-mechanic.co.ke/"/>
+    <image:image>
+      <image:loc>https://www.call-a-mechanic.co.ke/hero-roadside.png</image:loc>
+      <image:title>Mobile Mechanic Kenya - 24/7 Roadside Assistance</image:title>
+      <image:caption>Call A Mechanic Kenya provides 24/7 mobile mechanic services and emergency roadside assistance across Kenya</image:caption>
+      <image:geo_location>Nairobi, Kenya</image:geo_location>
+    </image:image>
   </url>
   
   <!-- Request Service - core conversion page -->
   <url>
     <loc>https://www.call-a-mechanic.co.ke/request</loc>
-    <lastmod>2025-01-03</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-01-13</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="en-ke" href="https://www.call-a-mechanic.co.ke/request"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.call-a-mechanic.co.ke/request"/>
+  </url>
+
+  <!-- Emergency Service Request - high intent -->
+  <url>
+    <loc>https://www.call-a-mechanic.co.ke/request?service=emergency</loc>
+    <lastmod>2026-01-13</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
+  </url>
+
+  <!-- Home Repair Service Request -->
+  <url>
+    <loc>https://www.call-a-mechanic.co.ke/request?service=home</loc>
+    <lastmod>2026-01-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
   </url>
 
 </urlset>
