@@ -10,7 +10,9 @@ import {
   Car,
   AlertTriangle,
   Route,
+  Calendar,
 } from "lucide-react";
+import { format } from "date-fns";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +20,7 @@ import { useServiceRequests } from "@/hooks/useServiceRequests";
 import { useMechanicLocation } from "@/hooks/useMechanicLocation";
 import { LeafletMap } from "@/components/map/LeafletMap";
 import { MechanicLayout } from "@/components/layout/MechanicLayout";
+import { notifyJobCompleted } from "@/services/notificationService";
 
 const statusConfig: Record<string, { variant: "pending" | "warning" | "inProgress" | "completed"; label: string }> = {
   assigned: { variant: "warning", label: "Assigned" },
@@ -48,11 +51,19 @@ export default function MechanicJobs() {
   };
 
   const handleCompleteJob = async (requestId: string) => {
-    await updateRequest.mutateAsync({
+    const completed = await updateRequest.mutateAsync({
       id: requestId,
       updates: { status: "completed", completed_at: new Date().toISOString() },
     });
     stopTracking();
+    if (completed) {
+      notifyJobCompleted(
+        completed.client_id,
+        completed.mechanic_id || "",
+        completed.id,
+        completed.final_cost ?? undefined
+      );
+    }
   };
 
   // Get mechanic's current position for route display
@@ -143,6 +154,11 @@ export default function MechanicJobs() {
                       <p className="text-sm text-muted-foreground flex items-center gap-1">
                         <MapPin className="w-3 h-3 flex-shrink-0" />
                         <span className="truncate">{request.location_address}</span>
+                      </p>
+
+                      <p className="text-xs text-muted-foreground flex items-center gap-1">
+                        <Calendar className="w-3 h-3 flex-shrink-0" />
+                        Requested: {format(new Date(request.created_at), "MMM d, yyyy 'at' HH:mm")}
                       </p>
 
                       <div className="flex gap-2 pt-2">
@@ -257,6 +273,10 @@ export default function MechanicJobs() {
                   <Card variant="elevated">
                     <CardHeader>
                       <CardTitle>Job Details</CardTitle>
+                      <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
+                        <Calendar className="w-3 h-3" />
+                        Submitted: {format(new Date(selectedRequestData.created_at), "EEEE, MMM d yyyy 'at' HH:mm")}
+                      </p>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       <div className="space-y-2">

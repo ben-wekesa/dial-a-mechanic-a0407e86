@@ -238,6 +238,8 @@ export type Database = {
           location_lat: number | null
           location_lng: number | null
           mechanic_id: string | null
+          payment_reference: string | null
+          payment_status: Database["public"]["Enums"]["payment_status"]
           problem_description: string | null
           service_type: Database["public"]["Enums"]["service_type"]
           started_at: string | null
@@ -263,6 +265,8 @@ export type Database = {
           location_lat?: number | null
           location_lng?: number | null
           mechanic_id?: string | null
+          payment_reference?: string | null
+          payment_status?: Database["public"]["Enums"]["payment_status"]
           problem_description?: string | null
           service_type: Database["public"]["Enums"]["service_type"]
           started_at?: string | null
@@ -288,6 +292,8 @@ export type Database = {
           location_lat?: number | null
           location_lng?: number | null
           mechanic_id?: string | null
+          payment_reference?: string | null
+          payment_status?: Database["public"]["Enums"]["payment_status"]
           problem_description?: string | null
           service_type?: Database["public"]["Enums"]["service_type"]
           started_at?: string | null
@@ -404,6 +410,7 @@ export type Database = {
         | "order_updated"
         | "mechanic_assigned"
         | "mechanic_en_route"
+      payment_status: "unpaid" | "pending" | "paid"
       request_status:
         | "pending"
         | "approved"
@@ -550,6 +557,7 @@ export const Constants = {
         "mechanic_assigned",
         "mechanic_en_route",
       ],
+      payment_status: ["unpaid", "pending", "paid"],
       request_status: [
         "pending",
         "approved",

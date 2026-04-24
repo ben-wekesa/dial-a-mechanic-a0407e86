@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+import { notifyOrderCreated } from "@/services/notificationService";
 
 type ServiceRequest = Tables<"service_requests">;
 type ServiceRequestInsert = TablesInsert<"service_requests">;
@@ -59,12 +60,25 @@ export function useServiceRequests() {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["service-requests"] });
       toast({
         title: "Request Submitted!",
         description: "Your service request has been created.",
       });
+      notifyOrderCreated(data.client_id, data.id, data.service_type);
+      // Sync new client to Zoho CRM (non-blocking, errors are non-fatal)
+      supabase.functions
+        .invoke("sync-to-zoho", {
+          body: {
+            clientName: data.client_name,
+            clientEmail: data.client_email,
+            clientPhone: data.client_phone,
+            serviceType: data.service_type,
+            requestId: data.id,
+          },
+        })
+        .catch((err) => console.warn("Zoho sync skipped:", err));
     },
     onError: (error: Error) => {
       toast({

@@ -78,9 +78,23 @@ export default function AdminUsers() {
     },
   });
 
+  const MAX_ADMINS = 2;
+
   // Mutation to make user admin
   const makeAdminMutation = useMutation({
     mutationFn: async (userId: string) => {
+      // Enforce maximum 2 admins across the platform
+      const { data: adminRoles, error: countError } = await supabase
+        .from("user_roles")
+        .select("user_id")
+        .eq("role", "admin");
+
+      if (countError) throw countError;
+
+      if ((adminRoles?.length || 0) >= MAX_ADMINS) {
+        throw new Error(`Maximum of ${MAX_ADMINS} admin accounts allowed. Remove an existing admin first.`);
+      }
+
       // Check if user already has admin role
       const { data: existingRole } = await supabase
         .from("user_roles")
@@ -189,8 +203,8 @@ export default function AdminUsers() {
                   <Shield className="w-5 h-5 text-destructive" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold">{stats.admins}</p>
-                  <p className="text-xs text-muted-foreground">Admins</p>
+                  <p className="text-2xl font-bold">{stats.admins}<span className="text-sm font-normal text-muted-foreground">/{MAX_ADMINS}</span></p>
+                  <p className="text-xs text-muted-foreground">Admins (max {MAX_ADMINS})</p>
                 </div>
               </div>
             </CardContent>
@@ -281,7 +295,12 @@ export default function AdminUsers() {
                           {user.role !== "admin" && (
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
-                                <Button variant="outline" size="sm">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={stats.admins >= MAX_ADMINS}
+                                  title={stats.admins >= MAX_ADMINS ? `Admin limit of ${MAX_ADMINS} reached` : undefined}
+                                >
                                   <ShieldCheck className="w-4 h-4 mr-2" />
                                   Make Admin
                                 </Button>

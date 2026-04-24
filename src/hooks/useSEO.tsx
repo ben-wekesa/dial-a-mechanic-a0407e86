@@ -16,10 +16,10 @@ const DEFAULT_OG_IMAGE = `${BASE_URL}/hero-roadside.png`;
 const NEAR_ME_KEYWORDS = 'mechanic near me, mobile mechanic near me, car mechanic near me, auto mechanic near me, mechanic near me open now, 24 hour mechanic near me, emergency mechanic near me, roadside assistance near me, car repair near me, auto repair near me, garage near me, car service near me, tire repair near me, battery replacement near me, brake repair near me, oil change near me, car diagnostic near me, towing service near me';
 
 // Core brand and service keywords
-const CORE_KEYWORDS = 'call a mechanic, mechanics in Kenya, mechanic Nairobi, mobile mechanic Kenya, nearest garage Kenya, best garage Nairobi, roadside assistance Kenya, car repair Kenya, emergency mechanic Nairobi, auto repair Kenya, vehicle breakdown Kenya, 24/7 mechanic Kenya, car service Nairobi, mechanic near me Kenya, mobile auto repair Nairobi, emergency car repair Kenya, best mechanic Nairobi, affordable mechanic Kenya, trusted mechanics Kenya, professional car repair Nairobi, on demand mechanic Kenya, same day mechanic Kenya';
+const CORE_KEYWORDS = 'call a mechanic, mechanic Nairobi, mobile mechanic Nairobi, nearest garage Nairobi, best garage Nairobi, roadside assistance Nairobi, car repair Nairobi, emergency mechanic Nairobi, auto repair Nairobi, vehicle breakdown Nairobi, 24/7 mechanic Nairobi, car service Nairobi, mechanic near me Nairobi, mobile auto repair Nairobi, emergency car repair Nairobi, best mechanic Nairobi, affordable mechanic Nairobi, trusted mechanics Nairobi, professional car repair Nairobi, on demand mechanic Nairobi, same day mechanic Nairobi';
 
-// Kenyan cities and neighborhoods for hyper-local targeting
-const CITY_KEYWORDS = 'mechanic Mombasa, mechanic Kisumu, mechanic Nakuru, mechanic Eldoret, mechanic Thika, mechanic Machakos, mechanic Nyeri, mechanic Kiambu, mechanic Ruiru, mechanic Juja, mechanic Rongai, mechanic Kitengela, mechanic Karen, mechanic Lavington, mechanic Westlands, mechanic Kilimani, mechanic Parklands, mechanic Eastleigh, mechanic South B, mechanic South C, mechanic Embakasi, mechanic Kasarani, roadside assistance Nairobi, roadside assistance Mombasa, mobile mechanic Nairobi, mobile mechanic Mombasa, car repair Mombasa, car repair Kisumu, garage Nairobi, garage Mombasa, garage Nakuru';
+// Nairobi neighborhoods and local targeting keywords
+const CITY_KEYWORDS = 'mechanic Nairobi, roadside assistance Nairobi, mobile mechanic Nairobi, car repair Nairobi, garage Nairobi, mechanic Westlands, mechanic Kilimani, mechanic Karen, mechanic Lavington, mechanic Parklands, mechanic Eastleigh, mechanic Embakasi, mechanic Kasarani, mechanic Rongai, mechanic Kitengela, mechanic Thika';
 
 // Service-specific keywords for intent targeting
 const SERVICE_KEYWORDS = 'battery jumpstart Kenya, battery replacement Nairobi, tire change Kenya, puncture repair Nairobi, engine repair Kenya, brake repair Nairobi, oil change Kenya, car diagnostic Nairobi, engine overheating Kenya, car wont start Kenya, car won\'t start, flat tire Kenya, dead battery Kenya, car breakdown help, vehicle breakdown recovery, mobile car repair, home car service, doorstep car repair, car not starting, engine light on, brakes squeaking, car overheating';
@@ -37,15 +37,15 @@ const ALL_KEYWORDS = `${NEAR_ME_KEYWORDS}, ${CORE_KEYWORDS}, ${CITY_KEYWORDS}, $
 
 const pageSEOConfigs: Record<string, SEOConfig> = {
   '/': {
-    title: 'Mechanic Near Me | 24/7 Mobile Mechanic Kenya | Call A Mechanic',
-    description: 'Need a mechanic near me? Call A Mechanic Kenya provides 24/7 mobile mechanics & roadside assistance in Nairobi, Mombasa, Kisumu. Fast 30-min response. Licensed mechanics come to you! Call +254729219485',
+    title: 'Mechanic Near Me | 24/7 Mobile Mechanic Nairobi, Kenya | Call A Mechanic',
+    description: 'Need a mechanic near me? Call A Mechanic Nairobi, Kenya provides 24/7 mobile mechanics & roadside assistance in Nairobi. Fast 30-min response. Licensed mechanics come to you! Call +254729219485',
     keywords: ALL_KEYWORDS,
     ogType: 'website',
   },
   '/request': {
-    title: 'Request a Mechanic Near Me | 24/7 Mobile Auto Repair Kenya',
-    description: 'Get a mechanic near me in minutes! Request emergency roadside assistance or home car repairs anywhere in Kenya. 30-min response time. Book online or call +254729219485.',
-    keywords: `request mechanic near me, book mechanic Nairobi, emergency mechanic request, mobile mechanic booking, car repair request Kenya, roadside assistance request, mechanic callout Kenya, get mechanic now, ${NEAR_ME_KEYWORDS}, ${CORE_KEYWORDS}`,
+    title: 'Request a Mechanic Near Me | 24/7 Mobile Auto Repair Nairobi, Kenya',
+    description: 'Get a mechanic near me in minutes! Request emergency roadside assistance or home car repairs in Nairobi. 30-min response time. Book online or call +254729219485.',
+    keywords: `request mechanic near me, book mechanic Nairobi, emergency mechanic request, mobile mechanic booking, car repair request Nairobi, roadside assistance request, mechanic callout Nairobi, get mechanic now, ${NEAR_ME_KEYWORDS}, ${CORE_KEYWORDS}`,
     canonicalPath: '/request',
     ogType: 'website',
   },

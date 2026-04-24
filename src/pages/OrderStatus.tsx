@@ -1,19 +1,26 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { 
-  Clock, 
-  CheckCircle, 
-  User, 
-  MapPin, 
-  Car, 
+import {
+  Clock,
+  CheckCircle,
+  User,
+  MapPin,
+  Car,
   Phone,
   Wrench,
   Navigation,
   Loader2,
   AlertCircle,
-  XCircle
+  XCircle,
+  CreditCard,
+  DollarSign,
+  Copy,
+  Check,
 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { supabase as supabaseClient } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +33,7 @@ import { useMechanicLocation } from "@/hooks/useMechanicLocation";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import type { Database } from "@/integrations/supabase/types";
+import { useToast } from "@/hooks/use-toast";
 
 type RequestStatus = Database["public"]["Enums"]["request_status"];
 type ServiceRequest = Database["public"]["Tables"]["service_requests"]["Row"];
@@ -78,9 +86,13 @@ export default function OrderStatus() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const { requests, isLoading } = useServiceRequests();
+  const { toast } = useToast();
   const [selectedOrder, setSelectedOrder] = useState<ServiceRequest | null>(null);
   const [mechanicProfile, setMechanicProfile] = useState<{ full_name: string; phone: string } | null>(null);
   const [mechanicRating, setMechanicRating] = useState<number | null>(null);
+  const [paymentRef, setPaymentRef] = useState("");
+  const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
+  const [copiedPaybill, setCopiedPaybill] = useState(false);
   
   const { mechanicLocation, subscribeToLocation } = useMechanicLocation();
 
@@ -160,6 +172,35 @@ export default function OrderStatus() {
       return unsubscribe;
     }
   }, [selectedOrder?.status, selectedOrder?.id, subscribeToLocation]);
+
+  const handleSubmitPayment = async (orderId: string) => {
+    if (!paymentRef.trim()) {
+      toast({ title: "Reference Required", description: "Enter your M-Pesa transaction code.", variant: "destructive" });
+      return;
+    }
+    setIsSubmittingPayment(true);
+    const { error } = await supabase
+      .from("service_requests")
+      .update({ payment_status: "pending", payment_reference: paymentRef.trim() })
+      .eq("id", orderId);
+    setIsSubmittingPayment(false);
+    if (error) {
+      toast({ title: "Error", description: "Could not submit payment. Try again.", variant: "destructive" });
+    } else {
+      toast({ title: "Payment Submitted", description: "Your payment reference has been sent to admin for confirmation." });
+      setPaymentRef("");
+      if (selectedOrder?.id === orderId) {
+        setSelectedOrder((prev) => prev ? { ...prev, payment_status: "pending", payment_reference: paymentRef.trim() } as ServiceRequest : prev);
+      }
+    }
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopiedPaybill(true);
+      setTimeout(() => setCopiedPaybill(false), 2000);
+    });
+  };
 
   if (authLoading || isLoading) {
     return (
@@ -461,6 +502,98 @@ export default function OrderStatus() {
                           </p>
                         </CardContent>
                       </Card>
+
+                      {/* Payment Section — shown once job is completed */}
+                      {order.status === "completed" && (
+                        <Card variant="elevated" className="border-primary/30">
+                          <CardHeader className="pb-3">
+                            <CardTitle className="flex items-center gap-2">
+                              <CreditCard className="w-5 h-5 text-primary" />
+                              Payment
+                            </CardTitle>
+                          </CardHeader>
+                          <CardContent className="space-y-4">
+                            {/* Amount Due */}
+                            <div className="flex items-center justify-between bg-primary/10 p-4 rounded-xl">
+                              <div className="flex items-center gap-2">
+                                <DollarSign className="w-5 h-5 text-primary" />
+                                <span className="font-semibold">Amount Due</span>
+                              </div>
+                              <span className="text-2xl font-bold text-primary">
+                                KES {(order.final_cost || order.estimated_cost || 0).toLocaleString()}
+                              </span>
+                            </div>
+
+                            {(order as any).payment_status === "paid" ? (
+                              <div className="flex items-center gap-3 p-4 bg-green-500/10 rounded-xl border border-green-500/20">
+                                <CheckCircle className="w-6 h-6 text-green-500" />
+                                <div>
+                                  <p className="font-semibold text-green-600">Payment Confirmed</p>
+                                  {(order as any).payment_reference && (
+                                    <p className="text-xs text-muted-foreground">Ref: {(order as any).payment_reference}</p>
+                                  )}
+                                </div>
+                              </div>
+                            ) : (order as any).payment_status === "pending" ? (
+                              <div className="flex items-center gap-3 p-4 bg-yellow-500/10 rounded-xl border border-yellow-500/20">
+                                <Clock className="w-6 h-6 text-yellow-500" />
+                                <div>
+                                  <p className="font-semibold text-yellow-600">Payment Under Review</p>
+                                  <p className="text-sm text-muted-foreground">Your reference has been received. Admin will confirm shortly.</p>
+                                  {(order as any).payment_reference && (
+                                    <p className="text-xs text-muted-foreground mt-1">Ref: {(order as any).payment_reference}</p>
+                                  )}
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="space-y-4">
+                                {/* M-Pesa Payment Steps */}
+                                <div className="space-y-2">
+                                  <p className="text-sm font-medium">Pay via M-Pesa — follow these steps:</p>
+                                  <ol className="text-sm text-muted-foreground space-y-2 list-decimal list-inside bg-secondary/50 p-4 rounded-xl">
+                                    <li>Open <strong>M-Pesa</strong> on your phone</li>
+                                    <li>Select <strong>Lipa na M-Pesa</strong> → <strong>Pay Bill</strong></li>
+                                    <li>
+                                      Enter Business No:{" "}
+                                      <span className="font-mono font-bold text-foreground">400200</span>
+                                      <button
+                                        onClick={() => copyToClipboard("400200")}
+                                        className="ml-2 inline-flex items-center gap-1 text-primary hover:underline text-xs"
+                                      >
+                                        {copiedPaybill ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                                        {copiedPaybill ? "Copied" : "Copy"}
+                                      </button>
+                                    </li>
+                                    <li>Enter Account No: <span className="font-mono font-bold text-foreground">{order.id.slice(0, 8).toUpperCase()}</span></li>
+                                    <li>Enter Amount: <strong>KES {(order.final_cost || order.estimated_cost || 0).toLocaleString()}</strong></li>
+                                    <li>Enter your M-Pesa PIN and confirm</li>
+                                  </ol>
+                                </div>
+                                {/* Reference Input */}
+                                <div className="space-y-2">
+                                  <Label htmlFor={`payref-${order.id}`} className="font-medium">M-Pesa Transaction Code</Label>
+                                  <p className="text-xs text-muted-foreground">Enter the confirmation code from your M-Pesa message (e.g. QGH3X7Y2KL)</p>
+                                  <div className="flex gap-2">
+                                    <Input
+                                      id={`payref-${order.id}`}
+                                      placeholder="e.g. QGH3X7Y2KL"
+                                      value={paymentRef}
+                                      onChange={(e) => setPaymentRef(e.target.value.toUpperCase())}
+                                      className="font-mono"
+                                    />
+                                    <Button
+                                      onClick={() => handleSubmitPayment(order.id)}
+                                      disabled={isSubmittingPayment || !paymentRef.trim()}
+                                    >
+                                      {isSubmittingPayment ? <Loader2 className="w-4 h-4 animate-spin" /> : "Submit"}
+                                    </Button>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                          </CardContent>
+                        </Card>
+                      )}
                     </div>
                   )}
                 </Card>

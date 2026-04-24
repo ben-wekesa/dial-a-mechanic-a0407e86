@@ -53,8 +53,10 @@ const clientIcon = L.divIcon({
   iconAnchor: [20, 40],
 });
 
+const NAIROBI_CENTER: [number, number] = [-1.2921, 36.8219];
+
 export function LeafletMap({
-  center = [0, 0],
+  center = NAIROBI_CENTER,
   zoom = 13,
   markers = [],
   className = "h-64",
@@ -93,7 +95,7 @@ export function LeafletMap({
 
   // Update center when it changes
   useEffect(() => {
-    if (map.current && center[0] !== 0 && center[1] !== 0) {
+    if (map.current) {
       map.current.setView(center, zoom);
     }
   }, [center, zoom]);

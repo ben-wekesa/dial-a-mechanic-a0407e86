@@ -11,6 +11,8 @@ import {
   Calendar,
   Filter,
   Search,
+  CreditCard,
+  DollarSign,
 } from "lucide-react";
 import { RequestLocationMap } from "@/components/admin/RequestLocationMap";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,6 +47,7 @@ export default function AdminRequests() {
   const [assigningMechanic, setAssigningMechanic] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [confirmingPayment, setConfirmingPayment] = useState(false);
 
   const filteredRequests = requests?.filter((request) => {
     const matchesSearch =
@@ -77,6 +80,15 @@ export default function AdminRequests() {
       id: requestId,
       updates: { status: "cancelled" },
     });
+  };
+
+  const handleConfirmPayment = async (requestId: string) => {
+    setConfirmingPayment(true);
+    await updateRequest.mutateAsync({
+      id: requestId,
+      updates: { payment_status: "paid" } as any,
+    });
+    setConfirmingPayment(false);
   };
 
   const selectedRequestData = requests?.find((r) => r.id === selectedRequest);
@@ -307,6 +319,56 @@ export default function AdminRequests() {
                       </Button>
                     )}
                   </div>
+
+                  {/* Payment Panel */}
+                  {selectedRequestData.status === "completed" && (
+                    <div className="pt-4 border-t border-border space-y-3">
+                      <h4 className="font-medium flex items-center gap-2">
+                        <CreditCard className="w-4 h-4 text-primary" />
+                        Payment
+                      </h4>
+                      <div className="flex items-center justify-between bg-secondary/50 p-3 rounded-lg text-sm">
+                        <span className="text-muted-foreground">Amount</span>
+                        <span className="font-bold text-primary flex items-center gap-1">
+                          <DollarSign className="w-4 h-4" />
+                          KES {((selectedRequestData as any).final_cost || (selectedRequestData as any).estimated_cost || 0).toLocaleString()}
+                        </span>
+                      </div>
+                      {(selectedRequestData as any).payment_status === "paid" ? (
+                        <div className="flex items-center gap-2 text-sm p-3 bg-green-500/10 rounded-lg border border-green-500/20 text-green-600">
+                          <CheckCircle className="w-4 h-4" />
+                          <span className="font-medium">Payment Confirmed</span>
+                          {(selectedRequestData as any).payment_reference && (
+                            <span className="text-muted-foreground ml-auto font-mono text-xs">{(selectedRequestData as any).payment_reference}</span>
+                          )}
+                        </div>
+                      ) : (selectedRequestData as any).payment_status === "pending" ? (
+                        <div className="space-y-2">
+                          <div className="text-sm p-3 bg-yellow-500/10 rounded-lg border border-yellow-500/20">
+                            <p className="font-medium text-yellow-700">Payment Submitted by Client</p>
+                            {(selectedRequestData as any).payment_reference && (
+                              <p className="text-xs text-muted-foreground mt-1">
+                                M-Pesa Ref: <span className="font-mono font-bold">{(selectedRequestData as any).payment_reference}</span>
+                              </p>
+                            )}
+                          </div>
+                          <Button
+                            onClick={() => handleConfirmPayment(selectedRequestData.id)}
+                            disabled={confirmingPayment}
+                            className="w-full"
+                          >
+                            {confirmingPayment ? (
+                              <><Calendar className="w-4 h-4 mr-2 animate-spin" />Confirming...</>
+                            ) : (
+                              <><CheckCircle className="w-4 h-4 mr-2" />Confirm Payment Received</>
+                            )}
+                          </Button>
+                        </div>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">Awaiting client payment submission.</p>
+                      )}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             ) : (

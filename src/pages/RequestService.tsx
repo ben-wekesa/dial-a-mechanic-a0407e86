@@ -366,7 +366,7 @@ export default function RequestService() {
                         <div className="flex gap-2">
                           <Input
                             id="location"
-                            placeholder="Enter your address or use auto-detect"
+                            placeholder="e.g. Westlands, Nairobi or Mombasa Road, Kenya"
                             value={formData.location}
                             onChange={(e) => handleChange("location", e.target.value)}
                             required
@@ -418,7 +418,7 @@ export default function RequestService() {
                         <Input
                           id="phone"
                           type="tel"
-                          placeholder="+1 234 567 890"
+                          placeholder="+254 7XX XXX XXX"
                           value={formData.phone}
                           onChange={(e) => handleChange("phone", e.target.value)}
                           required
