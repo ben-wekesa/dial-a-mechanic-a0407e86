@@ -30,7 +30,7 @@ DECLARE
     'service_type', NEW.service_type,
     'client_id', NEW.client_id
   );
-  safe_name TEXT := left(btrim(regexp_replace(regexp_replace(coalesce(NEW.client_name, ''), '[^[:alpha:] ]', ' ', 'g'), '\s+', ' ', 'g')), 40);
+  safe_name TEXT := left(btrim(regexp_replace(regexp_replace(regexp_replace(coalesce(NEW.client_name, ''), '\S*(https?|www|://|\.[[:alpha:]]{2,})\S*', ' ', 'gi'), '[^[:alpha:] ]', ' ', 'g'), '\s+', ' ', 'g')), 40);
 BEGIN
   IF safe_name = '' THEN
     safe_name := 'a client';
@@ -76,7 +76,7 @@ DECLARE
     'client_id', NEW.client_id,
     'mechanic_id', NEW.mechanic_id
   );
-  safe_name TEXT := left(btrim(regexp_replace(regexp_replace(coalesce(NEW.client_name, ''), '[^[:alpha:] ]', ' ', 'g'), '\s+', ' ', 'g')), 40);
+  safe_name TEXT := left(btrim(regexp_replace(regexp_replace(regexp_replace(coalesce(NEW.client_name, ''), '\S*(https?|www|://|\.[[:alpha:]]{2,})\S*', ' ', 'gi'), '[^[:alpha:] ]', ' ', 'g'), '\s+', ' ', 'g')), 40);
 BEGIN
   IF safe_name = '' THEN
     safe_name := 'a client';
@@ -341,14 +341,14 @@ BEGIN
   -- Client-supplied text is sanitised so it cannot carry links.
   -- First name: letters only, max 20 chars.
   client_first_name := left(regexp_replace(
-    (regexp_split_to_array(btrim(coalesce(NEW.client_name, '')), '\s+'))[1],
+    (regexp_split_to_array(btrim(regexp_replace(coalesce(NEW.client_name, ''), '\S*(https?|www|://|\.[[:alpha:]]{2,})\S*', ' ', 'gi')), '\s+'))[1],
     '[^[:alpha:]]', '', 'g'), 20);
   IF client_first_name IS NULL OR client_first_name = '' THEN
     client_first_name := 'there';
   END IF;
 
   -- Admin copy of the name: letters and spaces, max 40 chars.
-  admin_name := left(btrim(regexp_replace(regexp_replace(coalesce(NEW.client_name, ''), '[^[:alpha:] ]', ' ', 'g'), '\s+', ' ', 'g')), 40);
+  admin_name := left(btrim(regexp_replace(regexp_replace(regexp_replace(coalesce(NEW.client_name, ''), '\S*(https?|www|://|\.[[:alpha:]]{2,})\S*', ' ', 'gi'), '[^[:alpha:] ]', ' ', 'g'), '\s+', ' ', 'g')), 40);
   IF admin_name = '' THEN
     admin_name := 'a client';
   END IF;
