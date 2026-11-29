@@ -101,6 +101,13 @@ serve(async (req) => {
       return json({ error: "Request not found" }, 404);
     }
 
+    // Only ever sync the caller's own account email, never a free-text email
+    // typed into the booking form (it could overwrite someone else's contact).
+    const callerEmail = (userData.user.email ?? "").trim().toLowerCase();
+    if (!callerEmail || (request.client_email ?? "").trim().toLowerCase() !== callerEmail) {
+      return json({ skipped: true }, 200);
+    }
+
     const zohoClientId = Deno.env.get("ZOHO_CLIENT_ID");
     const zohoClientSecret = Deno.env.get("ZOHO_CLIENT_SECRET");
     const zohoRefreshToken = Deno.env.get("ZOHO_REFRESH_TOKEN");
@@ -134,7 +141,7 @@ serve(async (req) => {
           {
             First_Name: firstName,
             Last_Name: lastName,
-            Email: request.client_email,
+            Email: callerEmail,
             Phone: request.client_phone,
             Description: `Service booked via Dial-a-Mechanic: ${
               serviceLabels[request.service_type] || request.service_type

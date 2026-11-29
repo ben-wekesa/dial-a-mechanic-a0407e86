@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { site } from "@/config/site";
 import { getRoleHome, isClientRoles, type AppRole } from "@/lib/roles";
+import { clearRequestDraft } from "@/components/services/requestForm";
 
 export { getRoleHome } from "@/lib/roles";
 export type { AppRole } from "@/lib/roles";
@@ -153,6 +154,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
+    // Don't leave a half-filled booking (name, phone, address) for the next person on this device.
+    clearRequestDraft();
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
 

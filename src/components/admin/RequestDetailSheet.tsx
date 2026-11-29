@@ -185,7 +185,10 @@ function NextStep({
 }) {
   const canCancel = ["pending", "approved", "assigned"].includes(request.status);
   const paymentToConfirm = request.payment_status === "pending" && request.status !== "cancelled";
-  const showStep = request.status === "pending" || request.status === "approved" || canCancel || paymentToConfirm;
+  // Owner decision: admins can also record a payment made without an M-Pesa code (cash or other).
+  const canMarkPaidDirect = request.status === "completed" && request.payment_status === "unpaid";
+  const showStep =
+    request.status === "pending" || request.status === "approved" || canCancel || paymentToConfirm || canMarkPaidDirect;
   if (!showStep) return null;
 
   return (
@@ -193,16 +196,46 @@ function NextStep({
       <div className="space-y-4">
         {request.status === "pending" && (
           <div className="space-y-2">
-            <p className="text-sm text-muted-foreground">Check the details, then approve. The client gets an SMS.</p>
-            <Button className="w-full" disabled={actions.isPending} onClick={() => actions.approve(request.id)}>
+            <p className="text-sm text-muted-foreground">
+              Assign a mechanic straight away, or approve first if you still need to find one. The client gets an SMS.
+            </p>
+            <Button variant="outline" className="w-full" disabled={actions.isPending} onClick={() => actions.approve(request.id)}>
               <Check aria-hidden />
-              Approve request
+              Approve only
             </Button>
           </div>
         )}
 
-        {request.status === "approved" && (
+        {(request.status === "pending" || request.status === "approved") && (
           <AssignForm request={request} mechanics={mechanics} mechanicsLoading={mechanicsLoading} actions={actions} />
+        )}
+
+        {request.status === "assigned" && (
+          <AssignForm
+            request={request}
+            mechanics={mechanics}
+            mechanicsLoading={mechanicsLoading}
+            actions={actions}
+            reassign
+          />
+        )}
+
+        {canMarkPaidDirect && (
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground">
+              No M-Pesa code yet. If the client paid in cash or another way, record it here.
+            </p>
+            <ConfirmButton
+              title="Record this job as paid?"
+              description={`Only do this once you have received ${formatKES(amountOf(request))}.`}
+              confirmLabel="Mark paid"
+              onConfirm={() => actions.markPaid(request.id)}
+              buttonProps={{ variant: "outline", className: "w-full", disabled: actions.isPending }}
+            >
+              <Check aria-hidden />
+              Mark paid (cash or other)
+            </ConfirmButton>
+          </div>
         )}
 
         {paymentToConfirm && (
@@ -250,13 +283,16 @@ function AssignForm({
   mechanics,
   mechanicsLoading,
   actions,
+  reassign = false,
 }: {
   request: ServiceRequest;
   mechanics: MechanicOption[];
   mechanicsLoading?: boolean;
   actions: RequestActions;
+  /** Move an assigned (not yet started) job to another mechanic. */
+  reassign?: boolean;
 }) {
-  const [mechanicId, setMechanicId] = useState("");
+  const [mechanicId, setMechanicId] = useState(reassign ? request.mechanic_id ?? "" : "");
   const [estimate, setEstimate] = useState(request.estimated_cost !== null ? String(request.estimated_cost) : "");
   const [error, setError] = useState<string | null>(null);
   const sorted = useMemo(
@@ -275,6 +311,10 @@ function AssignForm({
       setError("Choose a mechanic.");
       return;
     }
+    if (reassign && mechanicId === request.mechanic_id && String(request.estimated_cost ?? "") === estimate.trim()) {
+      setError("Choose a different mechanic or change the price.");
+      return;
+    }
     const price = parsePrice(estimate);
     if (!price.ok) {
       setError(price.error);
@@ -286,7 +326,11 @@ function AssignForm({
 
   return (
     <form onSubmit={submit} className="space-y-3" noValidate>
-      <p className="text-sm text-muted-foreground">Choose a mechanic and set the estimated price the client will see.</p>
+      <p className="text-sm text-muted-foreground">
+        {reassign
+          ? "Not started yet. You can move it to another mechanic or change the estimate. The new mechanic is notified."
+          : "Choose a mechanic and set the estimated price the client will see."}
+      </p>
       <div className="space-y-1.5">
         <Label htmlFor="assign-mechanic">Mechanic</Label>
         <Select value={mechanicId} onValueChange={setMechanicId} disabled={mechanicsLoading}>
@@ -326,7 +370,7 @@ function AssignForm({
       )}
       <Button type="submit" className="w-full" disabled={actions.isPending}>
         {actions.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <UserCheck aria-hidden />}
-        Assign mechanic
+        {reassign ? "Save changes" : "Assign mechanic"}
       </Button>
     </form>
   );
