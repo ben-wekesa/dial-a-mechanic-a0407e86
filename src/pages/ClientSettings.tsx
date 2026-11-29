@@ -17,8 +17,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
+import { ClientLayout } from "@/components/layout/ClientLayout";
 import { AvatarUpload } from "@/components/profile/AvatarUpload";
 
 const profileSchema = z.object({
@@ -74,9 +73,8 @@ export default function ClientSettings() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <Navbar />
-      <main className="flex-1 pt-24 pb-16">
+    <ClientLayout>
+      <div>
         <div className="container mx-auto px-4 max-w-2xl">
           <div className="space-y-6">
             <div>
@@ -163,8 +161,7 @@ export default function ClientSettings() {
             </Card>
           </div>
         </div>
-      </main>
-      <Footer />
-    </div>
+      </div>
+    </ClientLayout>
   );
 }

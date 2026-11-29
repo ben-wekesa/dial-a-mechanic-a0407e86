@@ -4,15 +4,23 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useAuth } from '@/hooks/useAuth';
+import { useLocation } from 'react-router-dom';
+
+/**
+ * Asks signed-in users to enable push notifications. Never shown to
+ * visitors or on the marketing landing page.
+ */
 
 export const PushNotificationPrompt = () => {
   const { user } = useAuth();
+  const { pathname } = useLocation();
+  const onLanding = pathname === '/';
   const { isSupported, isSubscribed, subscribe, isLoading } = usePushNotifications();
   const [isDismissed, setIsDismissed] = useState(false);
   const [shouldShow, setShouldShow] = useState(false);
 
   useEffect(() => {
-    if (!user || !isSupported || isSubscribed) {
+    if (!user || onLanding || !isSupported || isSubscribed) {
       setShouldShow(false);
       return;
     }
@@ -37,7 +45,7 @@ export const PushNotificationPrompt = () => {
     }, 2000);
 
     return () => clearTimeout(timer);
-  }, [user, isSupported, isSubscribed]);
+  }, [user, onLanding, isSupported, isSubscribed]);
 
   const handleDismiss = () => {
     if (user) {
@@ -51,17 +59,17 @@ export const PushNotificationPrompt = () => {
     setIsDismissed(true);
   };
 
-  if (!shouldShow || isDismissed || !user) {
+  if (!shouldShow || isDismissed || !user || onLanding) {
     return null;
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 max-w-sm animate-in slide-in-from-bottom-4 fade-in duration-300">
-      <Card className="border-primary/20 bg-card/95 backdrop-blur-sm shadow-lg">
+    <div className="fixed bottom-4 left-4 right-4 z-50 sm:left-auto sm:max-w-sm animate-in slide-in-from-bottom-4 fade-in duration-300">
+      <Card className="border-border bg-card shadow-popover">
         <CardContent className="p-4">
           <div className="flex items-start gap-3">
-            <div className="flex-shrink-0 p-2 rounded-full bg-primary/10">
-              <Bell className="h-5 w-5 text-primary" />
+            <div className="flex-shrink-0 p-2 rounded-full bg-secondary">
+              <Bell className="h-5 w-5 text-foreground" />
             </div>
             <div className="flex-1 min-w-0">
               <h4 className="font-semibold text-sm mb-1">Enable Notifications</h4>
