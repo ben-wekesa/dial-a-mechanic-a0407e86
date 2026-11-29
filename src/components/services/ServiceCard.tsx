@@ -1,59 +1,43 @@
-import { motion } from "framer-motion";
-import { LucideIcon, Clock, DollarSign, ArrowRight } from "lucide-react";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+/**
+ * One bookable service on the landing page. Links to /request with the
+ * service preselected.
+ *
+ *   <ServiceCard serviceType="emergency_rescue" />
+ */
 import { Link } from "react-router-dom";
+import { ArrowRight, House, Siren, Wrench, type LucideIcon } from "lucide-react";
+import { serviceTypeConfig, type ServiceType } from "@/components/services/serviceTypes";
+import { cn } from "@/lib/utils";
 
-interface ServiceCardProps {
-  icon: LucideIcon;
-  title: string;
-  description: string;
-  estimatedTime: string;
-  serviceType: string;
-  index: number;
-}
+// eslint-disable-next-line react-refresh/only-export-components
+export const serviceTypeIcons: Record<ServiceType, LucideIcon> = {
+  emergency_rescue: Siren,
+  repair_at_home: House,
+  normal_service: Wrench,
+};
 
-export function ServiceCard({
-  icon: Icon,
-  title,
-  description,
-  estimatedTime,
-  serviceType,
-  index,
-}: ServiceCardProps) {
+export function ServiceCard({ serviceType, className }: { serviceType: ServiceType; className?: string }) {
+  const { label, description } = serviceTypeConfig[serviceType];
+  const Icon = serviceTypeIcons[serviceType];
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.1, duration: 0.5 }}
+    <Link
+      to={`/request?service=${serviceType}`}
+      className={cn(
+        "group flex h-full flex-col rounded-xl border border-border bg-card p-6 transition-colors",
+        "hover:border-foreground/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        className,
+      )}
     >
-      <Card variant="service" className="h-full flex flex-col">
-        <CardHeader className="space-y-4">
-          <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center">
-            <Icon className="w-7 h-7 text-primary" />
-          </div>
-          <CardTitle className="text-xl">{title}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex-1">
-          <p className="text-muted-foreground text-sm leading-relaxed mb-4">
-            {description}
-          </p>
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-2 text-sm">
-              <Clock className="w-4 h-4 text-primary" />
-              <span className="text-muted-foreground">{estimatedTime}</span>
-            </div>
-          </div>
-        </CardContent>
-        <CardFooter>
-          <Button variant="outline" className="w-full group" asChild>
-            <Link to={`/request?service=${serviceType}`}>
-              Book Now
-              <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
-            </Link>
-          </Button>
-        </CardFooter>
-      </Card>
-    </motion.div>
+      <span className="mb-5 flex h-11 w-11 items-center justify-center rounded-lg bg-secondary">
+        <Icon className="h-5 w-5 text-foreground" aria-hidden />
+      </span>
+      <h3 className="text-lg font-bold">{label}</h3>
+      <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{description}</p>
+      <span className="mt-6 inline-flex items-center gap-2 text-sm font-semibold">
+        Book this
+        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+      </span>
+    </Link>
   );
 }
