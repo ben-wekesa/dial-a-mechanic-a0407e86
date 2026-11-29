@@ -4,15 +4,16 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const cardVariants = cva(
-  "rounded-xl border transition-all duration-300",
+  "rounded-xl border transition-colors",
   {
     variants: {
       variant: {
         default: "bg-card text-card-foreground border-border",
-        glass: "glass",
-        elevated: "bg-gradient-card border-border/50 shadow-card hover:shadow-elevated",
-        service: "bg-gradient-card border-border/50 shadow-card hover:shadow-elevated hover:border-primary/30 hover:-translate-y-1",
-        status: "glass border-border/50",
+        // Legacy variants, now all the same flat card (no gradient, glow or blur).
+        glass: "bg-card text-card-foreground border-border",
+        elevated: "bg-card text-card-foreground border-border",
+        service: "bg-card text-card-foreground border-border hover:border-foreground/20",
+        status: "bg-card text-card-foreground border-border",
       },
     },
     defaultVariants: {

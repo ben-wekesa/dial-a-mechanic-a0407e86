@@ -9,84 +9,101 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --background: 222 47% 6%;
-    --foreground: 210 40% 98%;
+  /*
+   * Theme tokens (REVAMP_SPEC.md). Dark is the base design; next-themes puts
+   * `dark` or `light` on <html>. Values are shadcn HSL triplets.
+   */
+  :root,
+  .dark {
+    color-scheme: dark;
 
-    --card: 222 47% 8%;
-    --card-foreground: 210 40% 98%;
+    --background: 0 0% 0%;
+    --foreground: 0 0% 100%;
 
-    --popover: 222 47% 8%;
-    --popover-foreground: 210 40% 98%;
+    --card: 0 0% 6%;
+    --card-foreground: 0 0% 100%;
+
+    --popover: 0 0% 6%;
+    --popover-foreground: 0 0% 100%;
 
     --primary: 35 100% 50%;
-    --primary-foreground: 222 47% 6%;
+    --primary-foreground: 0 0% 0%;
 
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 0 0% 10%;
+    --secondary-foreground: 0 0% 100%;
 
-    --muted: 217 33% 14%;
-    --muted-foreground: 215 20% 55%;
+    --muted: 0 0% 8%;
+    --muted-foreground: 0 0% 64%;
 
-    --accent: 35 100% 50%;
-    --accent-foreground: 222 47% 6%;
+    /* Neutral hover surface (not orange). */
+    --accent: 0 0% 10%;
+    --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
 
-    --success: 142 76% 36%;
-    --success-foreground: 210 40% 98%;
+    --success: 145 79% 38%;
+    --success-foreground: 0 0% 100%;
 
-    --warning: 35 100% 50%;
-    --warning-foreground: 222 47% 6%;
+    --warning: 41 92% 47%;
+    --warning-foreground: 0 0% 0%;
 
-    --border: 217 33% 17%;
-    --input: 217 33% 17%;
+    --info: 0 0% 64%;
+    --info-foreground: 0 0% 0%;
+
+    --border: 0 0% 15%;
+    --input: 0 0% 15%;
     --ring: 35 100% 50%;
+
+    /* Selected nav item text (#ffad33). Background is primary at 14%. */
+    --nav-active: 36 100% 60%;
 
     --radius: 0.75rem;
 
-    --sidebar-background: 222 47% 6%;
-    --sidebar-foreground: 210 40% 98%;
+    --sidebar-background: 0 0% 0%;
+    --sidebar-foreground: 0 0% 100%;
     --sidebar-primary: 35 100% 50%;
-    --sidebar-primary-foreground: 222 47% 6%;
-    --sidebar-accent: 217 33% 14%;
-    --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 217 33% 17%;
+    --sidebar-primary-foreground: 0 0% 0%;
+    --sidebar-accent: 0 0% 10%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 0 0% 15%;
     --sidebar-ring: 35 100% 50%;
 
-    /* Custom gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(35 100% 50%) 0%, hsl(25 100% 45%) 100%);
-    --gradient-hero: linear-gradient(180deg, hsl(222 47% 8%) 0%, hsl(222 47% 4%) 100%);
-    --gradient-card: linear-gradient(145deg, hsl(217 33% 12%) 0%, hsl(222 47% 8%) 100%);
-    --gradient-glow: radial-gradient(ellipse at center, hsl(35 100% 50% / 0.15) 0%, transparent 70%);
-
-    /* Shadows */
-    --shadow-glow: 0 0 60px hsl(35 100% 50% / 0.2);
-    --shadow-card: 0 4px 24px hsl(0 0% 0% / 0.4);
-    --shadow-elevated: 0 8px 32px hsl(0 0% 0% / 0.5);
+    /* The one shadow we keep: subtle and neutral, for popovers/menus. */
+    --shadow-popover: 0 8px 24px hsl(0 0% 0% / 0.5);
   }
 
   .light {
+    color-scheme: light;
+
     --background: 0 0% 100%;
-    --foreground: 222 47% 11%;
+    --foreground: 0 0% 4%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 0 0% 4%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 0 0% 4%;
     --primary: 35 100% 50%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
-    --accent: 35 100% 50%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
+    --primary-foreground: 0 0% 0%;
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 4%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 36%;
+    --accent: 0 0% 94%;
+    --accent-foreground: 0 0% 4%;
+    --border: 0 0% 90%;
+    --input: 0 0% 90%;
     --ring: 35 100% 50%;
+
+    /* #a85a00 */
+    --nav-active: 32 100% 33%;
+
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 0 0% 4%;
+    --sidebar-accent: 0 0% 94%;
+    --sidebar-accent-foreground: 0 0% 4%;
+    --sidebar-border: 0 0% 90%;
+
+    --shadow-popover: 0 8px 24px hsl(0 0% 0% / 0.08);
   }
 }
 
@@ -105,42 +122,47 @@
   }
 }
 
+/*
+ * Legacy utilities, neutralised for the revamp (no gradients, glows or blur).
+ * They still exist so older pages compile; page builders should remove them.
+ */
 @layer utilities {
+  /* was gradient text: now inherits the normal text colour */
   .text-gradient {
-    @apply bg-clip-text text-transparent;
-    background-image: var(--gradient-primary);
+    color: inherit;
   }
 
+  /* was hero gradient: now the flat page background */
   .bg-gradient-hero {
-    background-image: var(--gradient-hero);
+    background-color: hsl(var(--background));
   }
 
+  /* was card gradient: now the flat card surface */
   .bg-gradient-card {
-    background-image: var(--gradient-card);
+    background-color: hsl(var(--card));
   }
 
+  /* was an orange radial glow: no-op */
   .bg-gradient-glow {
-    background-image: var(--gradient-glow);
+    background-image: none;
   }
 
-  .shadow-glow {
-    box-shadow: var(--shadow-glow);
-  }
-
-  .shadow-card {
-    box-shadow: var(--shadow-card);
-  }
-
+  /* glows and heavy card shadows: no-ops */
+  .shadow-glow,
+  .shadow-card,
   .shadow-elevated {
-    box-shadow: var(--shadow-elevated);
+    box-shadow: none;
   }
 
-  .glass {
-    @apply bg-card/80 backdrop-blur-xl border border-border/50;
-  }
-
+  /* was blur-glass: now a flat card surface with a border */
+  .glass,
   .glass-strong {
-    @apply bg-card/95 backdrop-blur-2xl border border-border/60;
+    @apply bg-card border border-border;
+  }
+
+  /* was a pulsing orange glow: no-op */
+  .btn-glow-orange {
+    box-shadow: none;
   }
 }
 
@@ -162,34 +184,6 @@
   @apply bg-muted-foreground/50;
 }
 
-/* Animation classes */
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-10px); }
-}
-
-@keyframes pulse-glow {
-  0%, 100% { opacity: 0.5; }
-  50% { opacity: 1; }
-}
-
-@keyframes slide-up {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.animate-float {
-  animation: float 6s ease-in-out infinite;
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 2s ease-in-out infinite;
-}
-
-.animate-slide-up {
-  animation: slide-up 0.6s ease-out forwards;
-}
-
 /* Leaflet custom markers */
 .custom-marker {
   background: transparent;
@@ -200,36 +194,4 @@
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-/* Glowing Orange Button */
-.btn-glow-orange {
-  position: relative;
-  box-shadow: 
-    0 0 15px hsl(var(--primary) / 0.5),
-    0 0 30px hsl(var(--primary) / 0.3),
-    0 0 45px hsl(var(--primary) / 0.2);
-  animation: glow-pulse-orange 2s ease-in-out infinite;
-}
-
-.btn-glow-orange:hover {
-  box-shadow: 
-    0 0 20px hsl(var(--primary) / 0.7),
-    0 0 40px hsl(var(--primary) / 0.5),
-    0 0 60px hsl(var(--primary) / 0.3);
-}
-
-@keyframes glow-pulse-orange {
-  0%, 100% {
-    box-shadow: 
-      0 0 15px hsl(var(--primary) / 0.5),
-      0 0 30px hsl(var(--primary) / 0.3),
-      0 0 45px hsl(var(--primary) / 0.2);
-  }
-  50% {
-    box-shadow: 
-      0 0 25px hsl(var(--primary) / 0.7),
-      0 0 50px hsl(var(--primary) / 0.5),
-      0 0 75px hsl(var(--primary) / 0.3);
-  }
 }
