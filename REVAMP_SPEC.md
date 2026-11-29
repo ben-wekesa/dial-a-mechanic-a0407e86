@@ -8,7 +8,7 @@ Every builder follows this file exactly. If something is unclear or you want to 
 - Theme: dark + light. Default follows the phone/OS (`prefers-color-scheme`); a System / Dark / Light switch in each role's Settings. Use `next-themes` (already a dependency) with `attribute="class"`; Tailwind `darkMode: ["class"]`. Dark is the base design.
 - Colours (approved mockup https://claude.ai/artifact/VigrX8AUwAghhqu5z47VJR): OLED black + neutral greys with NO blue tint; orange `#ff9500` is the ONLY accent, used for the primary button, the selected nav item, focus ring and small highlights. No gradients, glows, blur-glass, or coloured shadows anywhere. Status colours carry meaning only.
 - Pricing: admin enters `estimated_cost` when assigning a mechanic; mechanic confirms/changes `final_cost` when completing. Client pays `final_cost ?? estimated_cost` via M-Pesa (manual reference flow).
-- Contact details live in ONE file `src/config/site.ts` (name, phone `+254729219485`, WhatsApp same number, email `support@dialamechanic.co.ke` (TO CONFIRM), M-Pesa paybill `400200` (TO CONFIRM), account format). Nothing else hard-codes them. No fake address; remove dead `#` social/privacy/terms links (hide them).
+- Contact details live in ONE file `src/config/site.ts` (name, phone `+254729219485`, WhatsApp same number, email `support@dialamechanic.co.ke` (confirmed), M-Pesa paybill `400200` (confirmed), account format). Nothing else hard-codes them. No fake address; remove dead `#` social/privacy/terms links (hide them).
 
 ## Theme tokens (shadcn HSL format in src/index.css)
 Dark (`.dark` and the base):
