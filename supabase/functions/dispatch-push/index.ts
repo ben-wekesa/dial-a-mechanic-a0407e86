@@ -99,6 +99,17 @@ async function createPkcs8FromRaw(rawKey: Uint8Array): Promise<ArrayBuffer> {
   return result.buffer;
 }
 
+function timingSafeEqual(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const x = enc.encode(a);
+  const y = enc.encode(b);
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  }
+  return diff === 0;
+}
+
 interface StoredNotification {
   id: string;
   user_id: string;
@@ -131,11 +142,10 @@ Deno.serve(async (req) => {
     });
   }
 
-  if (webhookSecret) {
-    const authorization = req.headers.get("authorization") ?? "";
-    if (authorization !== `Bearer ${webhookSecret}`) {
-      return new Response("Unauthorized", { status: 401, headers: corsHeaders });
-    }
+  // Fail closed: without a configured secret nobody may trigger pushes.
+  const authorization = req.headers.get("authorization") ?? "";
+  if (!webhookSecret || !timingSafeEqual(authorization, `Bearer ${webhookSecret}`)) {
+    return new Response("Unauthorized", { status: 401, headers: corsHeaders });
   }
 
   let payload: NotificationPayload;

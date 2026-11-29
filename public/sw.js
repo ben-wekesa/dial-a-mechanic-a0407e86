@@ -14,7 +14,7 @@ self.addEventListener('push', (event) => {
   console.log('Push notification received:', event);
 
   let data = {
-    title: 'Call A Mechanic',
+    title: 'Dial-a-Mechanic',
     body: 'You have a new notification',
     icon: '/favicon.ico',
     badge: '/favicon.ico',
@@ -46,6 +46,21 @@ self.addEventListener('push', (event) => {
   );
 });
 
+// Only allow relative paths on this site ("/orders/123"), never other origins,
+// protocol-relative URLs ("//evil.example") or schemes ("javascript:").
+function safeAppPath(raw) {
+  if (typeof raw !== 'string' || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) {
+    return '/';
+  }
+  try {
+    const url = new URL(raw, self.location.origin);
+    if (url.origin !== self.location.origin) return '/';
+    return url.pathname + url.search + url.hash;
+  } catch (e) {
+    return '/';
+  }
+}
+
 self.addEventListener('notificationclick', (event) => {
   console.log('Notification clicked:', event);
   event.notification.close();
@@ -63,10 +78,9 @@ self.addEventListener('notificationclick', (event) => {
           return client.focus();
         }
       }
-      // Otherwise, open a new window
+      // Otherwise, open a new window (same-origin paths only)
       if (clients.openWindow) {
-        const url = event.notification.data?.url || '/';
-        return clients.openWindow(url);
+        return clients.openWindow(safeAppPath(event.notification.data?.url));
       }
     })
   );
