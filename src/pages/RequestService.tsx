@@ -1,499 +1,429 @@
-import { useState, useEffect } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
-import { 
-  Car, 
-  MapPin, 
-  User, 
-  Phone, 
-  Mail, 
-  FileText, 
-  CheckCircle,
-  Loader2,
-  Siren,
-  Home,
-  Wrench,
-  LogIn
-} from "lucide-react";
+/**
+ * Request a mechanic (/request).
+ *
+ * Signed-in clients see it in the ClientLayout; visitors in the PublicLayout.
+ * A visitor can fill the whole form: on submit it is saved to sessionStorage
+ * and they go to /login (state.from = /request). After logging in they land
+ * back here with the form restored, ready to submit with one click. The form
+ * is never submitted automatically.
+ *
+ * Errors from the database (e.g. the booking limit) are shown by
+ * useCreateRequest's toast; this page does not add a second one.
+ */
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { CheckCircle2, Info, Loader2, LocateFixed, MapPin, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ClientLayout } from "@/components/layout/ClientLayout";
 import { PublicLayout } from "@/components/layout/PublicLayout";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { FullPageLoader } from "@/components/shared/FullPageLoader";
+import { serviceTypeIcons } from "@/components/services/ServiceCard";
+import {
+  DEFAULT_SERVICE_TYPE,
+  SERVICE_TYPES,
+  parseServiceParam,
+  serviceTypeConfig,
+  type ServiceType,
+} from "@/components/services/serviceTypes";
+import {
+  clearRequestDraft,
+  emptyRequestForm,
+  loadRequestDraft,
+  saveRequestDraft,
+  toRequestInsert,
+  validateRequestForm,
+  type RequestFormErrors,
+  type RequestFormValues,
+} from "@/components/services/requestForm";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useCreateRequest } from "@/hooks/useServiceRequests";
-import type { Database } from "@/integrations/supabase/types";
+import { site } from "@/config/site";
+import { cn } from "@/lib/utils";
 
-type ServiceType = Database["public"]["Enums"]["service_type"];
-
-const serviceTypes: { value: ServiceType; label: string }[] = [
-  { value: "emergency_rescue", label: "Emergency Rescue" },
-  { value: "repair_at_home", label: "Repair at Home" },
-  { value: "normal_service", label: "Normal Service" },
-];
+type TextField = Exclude<keyof RequestFormValues, "serviceType" | "lat" | "lng">;
 
 export default function RequestService() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
   const { user, profile, loading: authLoading } = useAuth();
   const createRequest = useCreateRequest();
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
-  const [createdRequestId, setCreatedRequestId] = useState<string | null>(null);
-  const [locationCoords, setLocationCoords] = useState<{ lat: number; lng: number } | null>(null);
 
-  const getInitialServiceType = (): ServiceType => {
-    const param = searchParams.get("service");
-    if (param === "emergency") return "emergency_rescue";
-    if (param === "home-repair") return "repair_at_home";
-    if (param === "regular-service") return "normal_service";
-    return "normal_service";
-  };
-
-  const [formData, setFormData] = useState({
-    serviceType: getInitialServiceType(),
-    carMake: "",
-    carModel: "",
-    carYear: "",
-    licensePlate: "",
-    location: "",
-    name: profile?.full_name || "",
-    phone: profile?.phone || "",
-    email: profile?.email || "",
-    description: "",
-  });
+  // Restore a saved draft (visitor came back from /login) once, on mount.
+  const [initialDraft] = useState(() => loadRequestDraft());
+  const [restored, setRestored] = useState(!!initialDraft);
+  const [form, setForm] = useState<RequestFormValues>(
+    () => initialDraft ?? emptyRequestForm(parseServiceParam(searchParams.get("service")) ?? DEFAULT_SERVICE_TYPE),
+  );
+  const [errors, setErrors] = useState<RequestFormErrors>({});
+  const [locating, setLocating] = useState(false);
+  const [createdId, setCreatedId] = useState<string | null>(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  // Update form when profile loads
+  // Fill empty contact fields from the profile. Never overwrite what the
+  // visitor typed before logging in.
   useEffect(() => {
-    if (profile) {
-      setFormData(prev => ({
-        ...prev,
-        name: profile.full_name || prev.name,
-        phone: profile.phone || prev.phone,
-        email: profile.email || prev.email,
-      }));
-    }
-  }, [profile]);
+    if (!profile) return;
+    setForm((prev) => ({
+      ...prev,
+      name: prev.name || profile.full_name || "",
+      phone: prev.phone || profile.phone || "",
+      email: prev.email || profile.email || user?.email || "",
+    }));
+  }, [profile, user?.email]);
 
-  const handleChange = (field: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+  const setField = (field: TextField, value: string) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
   };
 
-  const handleGetLocation = () => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          const { latitude, longitude } = position.coords;
-          setLocationCoords({ lat: latitude, lng: longitude });
-          handleChange("location", `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`);
-          toast({
-            title: "Location detected",
-            description: "Your current location has been added.",
-          });
-        },
-        () => {
-          toast({
-            title: "Location access denied",
-            description: "Please enter your address manually.",
-            variant: "destructive",
-          });
-        }
-      );
+  const setServiceType = (serviceType: ServiceType) => setForm((prev) => ({ ...prev, serviceType }));
+
+  const handleUseMyLocation = () => {
+    if (!navigator.geolocation) {
+      toast({
+        title: "Location not available",
+        description: "This browser cannot share your location. Type the address instead.",
+        variant: "destructive",
+      });
+      return;
     }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        setLocating(false);
+        setForm((prev) => ({
+          ...prev,
+          lat: latitude,
+          lng: longitude,
+          location: prev.location.trim() || `Pinned location (${latitude.toFixed(5)}, ${longitude.toFixed(5)})`,
+        }));
+        setErrors((prev) => ({ ...prev, location: undefined }));
+      },
+      () => {
+        setLocating(false);
+        toast({
+          title: "Could not get your location",
+          description: "Allow location access, or type the address instead.",
+          variant: "destructive",
+        });
+      },
+      { enableHighAccuracy: true, timeout: 15000 },
+    );
   };
+
+  const clearPin = () => setForm((prev) => ({ ...prev, lat: null, lng: null }));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (!user) {
-      toast({
-        title: "Login Required",
-        description: "Please login to submit a service request.",
-        variant: "destructive",
-      });
-      navigate("/login");
+    const found = validateRequestForm(form);
+    setErrors(found);
+    if (Object.keys(found).length > 0) {
+      const first = Object.keys(found)[0];
+      document.getElementById(first)?.focus();
       return;
     }
 
-    setIsSubmitting(true);
+    if (!user) {
+      saveRequestDraft(form);
+      navigate("/login", {
+        state: { from: { pathname: location.pathname, search: location.search, hash: "" } },
+      });
+      return;
+    }
 
     try {
-      const requestData = {
-        client_id: user.id,
-        client_name: formData.name,
-        client_email: formData.email,
-        client_phone: formData.phone,
-        service_type: formData.serviceType,
-        car_make: formData.carMake.trim() || null,
-        car_model: formData.carModel.trim() || null,
-        car_year: formData.carYear ? parseInt(formData.carYear, 10) : null,
-        license_plate: formData.licensePlate.trim() || null,
-        location_address: formData.location,
-        location_lat: locationCoords?.lat || null,
-        location_lng: locationCoords?.lng || null,
-        problem_description: formData.description.trim() || null,
-      };
-
-      const newRequest = await createRequest.mutateAsync(requestData);
-      
-      if (newRequest) {
-        setCreatedRequestId(newRequest.id);
-        setIsSuccess(true);
-        toast({
-          title: "Request Submitted!",
-          description: "We'll contact you shortly to confirm your service.",
-        });
-      }
-    } catch (error) {
-      toast({
-        title: "Submission Failed",
-        description: "There was an error submitting your request. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsSubmitting(false);
+      const created = await createRequest.mutateAsync(toRequestInsert(form));
+      clearRequestDraft();
+      setCreatedId(created.id);
+      window.scrollTo(0, 0);
+    } catch {
+      // useCreateRequest shows the database's message in a toast.
     }
   };
 
   // Signed-in clients get the app shell; visitors get the marketing frame.
   const Layout = user ? ClientLayout : PublicLayout;
 
-  if (authLoading) {
+  if (authLoading) return <FullPageLoader />;
+
+  if (createdId) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
+      <Layout>
+        <Frame visitor={!user}>
+          <div className="mx-auto max-w-lg rounded-xl border border-border bg-card p-6 text-center sm:p-8">
+            <span className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-success/15">
+              <CheckCircle2 className="h-6 w-6 text-success" aria-hidden />
+            </span>
+            <h1 className="text-2xl font-bold">Request sent</h1>
+            <p className="mt-2 text-muted-foreground">
+              Order <span className="font-mono font-semibold text-foreground">{site.mpesa.accountFor(createdId)}</span>{" "}
+              is in. Our team will assign a mechanic and you can follow every step in My orders.
+            </p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+              <Button asChild>
+                <Link to={`/orders?id=${createdId}`}>View my order</Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <a href={site.phoneHref}>Call us</a>
+              </Button>
+            </div>
+          </div>
+        </Frame>
+      </Layout>
     );
   }
 
-  if (isSuccess) {
-    return (
-      <Layout>
-        <div className="pb-16">
-          <div className="container mx-auto px-4">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="max-w-lg mx-auto text-center"
-            >
-              <div className="w-20 h-20 rounded-full bg-success/20 flex items-center justify-center mx-auto mb-6">
-                <CheckCircle className="w-10 h-10 text-success" />
-              </div>
-              <h1 className="text-3xl font-bold mb-4">Request Submitted!</h1>
-              <p className="text-muted-foreground mb-4">
-                Thank you for choosing Call A Mechanic. Your request has been received and our team will contact you shortly to confirm your service.
-              </p>
-              <p className="text-primary italic text-sm mb-8 border-l-2 border-primary pl-4 py-2 bg-primary/5 rounded-r-lg">
-                "We take pride in treating your car like our own, no shortcuts, no guesswork — just honest, skilled work anywhere, anytime."
-              </p>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Button onClick={() => navigate("/orders")}>
-                  Track Your Order
-                </Button>
-                <Button variant="outline" onClick={() => navigate("/")}>
-                  Back to Home
-                </Button>
-              </div>
-            </motion.div>
-          </div>
-        </div>
-        </Layout>
-    );
-  }
+  const submitting = createRequest.isPending;
 
   return (
     <Layout>
-      <div className="pb-16">
-        <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="text-center mb-8"
+      <Frame visitor={!user}>
+        <div className="mx-auto max-w-3xl">
+          <PageHeader
+            title="Request a mechanic"
+            description="Tell us about the car and where it is. We assign a mechanic and keep you updated."
+          />
+
+          {restored && user && (
+            <div
+              role="status"
+              className="mb-6 flex items-start gap-3 rounded-xl border border-border bg-secondary p-4 text-sm"
             >
-              <h1 className="text-3xl md:text-4xl font-bold mb-4">
-                Request a <span className="text-gradient">Mechanic</span>
-              </h1>
-              <p className="text-muted-foreground max-w-2xl mx-auto">
-                Fill out the form below and we'll dispatch a qualified mechanic to your location.
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+              <p className="min-w-0 flex-1">
+                Welcome back. Your details are filled in below. Check them, then press <strong>Send request</strong>.
               </p>
-            </motion.div>
-
-            {!user && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mb-6"
+              <button
+                type="button"
+                onClick={() => setRestored(false)}
+                className="rounded p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label="Dismiss"
               >
-                <Card variant="glass" className="border-primary/20">
-                  <CardContent className="p-4 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <LogIn className="w-5 h-5 text-primary" />
-                      <p className="text-sm">Login to auto-fill your details and track your orders</p>
-                    </div>
-                    <Button variant="outline" size="sm" onClick={() => navigate("/login")}>
-                      Login
-                    </Button>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            )}
+                <X className="h-4 w-4" aria-hidden />
+              </button>
+            </div>
+          )}
 
-            <form onSubmit={handleSubmit}>
-              <div className="grid gap-6">
-                {/* Service Type Selection */}
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.1 }}
-                >
-                  <Card variant="elevated">
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <Wrench className="w-5 h-5 text-primary" />
-                        Service Type
-                      </CardTitle>
-                      <CardDescription>
-                        Select the type of service you need
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <Select
-                        value={formData.serviceType}
-                        onValueChange={(value) => handleChange("serviceType", value)}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select service type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {serviceTypes.map((type) => (
-                            <SelectItem key={type.value} value={type.value}>
-                              {type.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-
-                {/* Car Details */}
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.2 }}
-                >
-                  <Card variant="elevated">
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <Car className="w-5 h-5 text-primary" />
-                        Vehicle Information
-                      </CardTitle>
-                      <CardDescription>
-                        Tell us about your vehicle
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="grid gap-4 sm:grid-cols-2">
-                      <div className="space-y-2">
-                        <Label htmlFor="carMake">Make</Label>
-                        <Input
-                          id="carMake"
-                          placeholder="e.g., Toyota"
-                          value={formData.carMake}
-                          onChange={(e) => handleChange("carMake", e.target.value)}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="carModel">Model</Label>
-                        <Input
-                          id="carModel"
-                          placeholder="e.g., Camry"
-                          value={formData.carModel}
-                          onChange={(e) => handleChange("carModel", e.target.value)}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="carYear">Year</Label>
-                        <Input
-                          id="carYear"
-                          type="number"
-                          placeholder="e.g., 2020"
-                          value={formData.carYear}
-                          onChange={(e) => handleChange("carYear", e.target.value)}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="licensePlate">License Plate</Label>
-                        <Input
-                          id="licensePlate"
-                          placeholder="e.g., ABC-1234"
-                          value={formData.licensePlate}
-                          onChange={(e) => handleChange("licensePlate", e.target.value)}
-                        />
-                      </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-
-                {/* Location */}
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 }}
-                >
-                  <Card variant="elevated">
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <MapPin className="w-5 h-5 text-primary" />
-                        Service Location
-                      </CardTitle>
-                      <CardDescription>
-                        Where should the mechanic come?
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="location">Address or Coordinates</Label>
-                        <div className="flex gap-2">
-                          <Input
-                            id="location"
-                            placeholder="e.g. Westlands, Nairobi or Mombasa Road, Kenya"
-                            value={formData.location}
-                            onChange={(e) => handleChange("location", e.target.value)}
-                            required
-                            className="flex-1"
-                          />
-                          <Button
-                            type="button"
-                            onClick={handleGetLocation}
-                            className="btn-glow-orange bg-primary text-primary-foreground hover:bg-primary/90 font-semibold"
-                          >
-                            <MapPin className="w-4 h-4 mr-2" />
-                            Detect
-                          </Button>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-
-                {/* Contact Information */}
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.4 }}
-                >
-                  <Card variant="elevated">
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <User className="w-5 h-5 text-primary" />
-                        Contact Information
-                      </CardTitle>
-                      <CardDescription>
-                        How can we reach you?
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="grid gap-4 sm:grid-cols-3">
-                      <div className="space-y-2">
-                        <Label htmlFor="name">Full Name</Label>
-                        <Input
-                          id="name"
-                          placeholder="John Doe"
-                          value={formData.name}
-                          onChange={(e) => handleChange("name", e.target.value)}
-                          required
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="phone">Phone Number</Label>
-                        <Input
-                          id="phone"
-                          type="tel"
-                          placeholder="+254 7XX XXX XXX"
-                          value={formData.phone}
-                          onChange={(e) => handleChange("phone", e.target.value)}
-                          required
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="email">Email</Label>
-                        <Input
-                          id="email"
-                          type="email"
-                          placeholder="john@example.com"
-                          value={formData.email}
-                          onChange={(e) => handleChange("email", e.target.value)}
-                          required
-                        />
-                      </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-
-                {/* Description */}
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.5 }}
-                >
-                  <Card variant="elevated">
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <FileText className="w-5 h-5 text-primary" />
-                        Problem Description
-                      </CardTitle>
-                      <CardDescription>
-                        Describe the issue you're experiencing
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <Textarea
-                        placeholder="Please describe the problem with your vehicle in detail. Include any warning lights, unusual sounds, or other symptoms..."
-                        rows={4}
-                        value={formData.description}
-                        onChange={(e) => handleChange("description", e.target.value)}
+          <form onSubmit={handleSubmit} noValidate className="space-y-6">
+            <Section title="Service" description="What do you need?">
+              <div role="radiogroup" aria-label="Service" className="grid gap-3 sm:grid-cols-3">
+                {SERVICE_TYPES.map((type) => {
+                  const Icon = serviceTypeIcons[type];
+                  const selected = form.serviceType === type;
+                  return (
+                    <button
+                      key={type}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setServiceType(type)}
+                      className={cn(
+                        "flex min-w-0 items-start gap-3 rounded-lg border p-4 text-left transition-colors",
+                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        selected ? "border-primary bg-primary/[0.14]" : "border-border hover:bg-accent",
+                      )}
+                    >
+                      <Icon
+                        className={cn("mt-0.5 h-5 w-5 shrink-0", selected ? "text-nav-active" : "text-muted-foreground")}
+                        aria-hidden
                       />
-                    </CardContent>
-                  </Card>
-                </motion.div>
-
-                {/* Submit Button */}
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.6 }}
-                >
-                  <Button
-                    type="submit"
-                    variant="hero"
-                    size="xl"
-                    className="w-full"
-                    disabled={isSubmitting}
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                        Submitting Request...
-                      </>
-                    ) : (
-                      "Submit Request"
-                    )}
-                  </Button>
-                </motion.div>
+                      <span className="min-w-0">
+                        <span className="block font-semibold">{serviceTypeConfig[type].label}</span>
+                        <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
+                          {serviceTypeConfig[type].description}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-            </form>
-          </div>
+            </Section>
+
+            <Section title="Where is the car?" description="A street, estate or landmark helps the mechanic find you.">
+              <Field id="location" label="Address or landmark" error={errors.location}>
+                <Input
+                  id="location"
+                  placeholder="e.g. Westlands, near Sarit Centre"
+                  value={form.location}
+                  onChange={(e) => setField("location", e.target.value)}
+                  aria-invalid={!!errors.location}
+                  autoComplete="street-address"
+                />
+              </Field>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button type="button" variant="outline" onClick={handleUseMyLocation} disabled={locating}>
+                  {locating ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  ) : (
+                    <LocateFixed className="h-4 w-4" aria-hidden />
+                  )}
+                  {locating ? "Finding you" : "Use my current location"}
+                </Button>
+                {form.lat !== null && form.lng !== null && (
+                  <span className="inline-flex min-w-0 items-center gap-2 rounded-full border border-border bg-secondary py-1 pl-3 pr-1 text-xs">
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-nav-active" aria-hidden />
+                    <span className="truncate tabular-nums">
+                      Pinned {form.lat.toFixed(4)}, {form.lng.toFixed(4)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={clearPin}
+                      className="rounded-full p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      aria-label="Remove pinned location"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden />
+                    </button>
+                  </span>
+                )}
+              </div>
+            </Section>
+
+            <Section title="Your car" description="Optional, but it helps the mechanic bring the right parts.">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field id="carMake" label="Make">
+                  <Input id="carMake" placeholder="e.g. Toyota" value={form.carMake} onChange={(e) => setField("carMake", e.target.value)} />
+                </Field>
+                <Field id="carModel" label="Model">
+                  <Input id="carModel" placeholder="e.g. Fielder" value={form.carModel} onChange={(e) => setField("carModel", e.target.value)} />
+                </Field>
+                <Field id="carYear" label="Year" error={errors.carYear}>
+                  <Input
+                    id="carYear"
+                    inputMode="numeric"
+                    placeholder="e.g. 2014"
+                    value={form.carYear}
+                    onChange={(e) => setField("carYear", e.target.value.replace(/\D/g, "").slice(0, 4))}
+                    aria-invalid={!!errors.carYear}
+                  />
+                </Field>
+                <Field id="licensePlate" label="Number plate">
+                  <Input
+                    id="licensePlate"
+                    placeholder="e.g. KDA 123A"
+                    value={form.licensePlate}
+                    onChange={(e) => setField("licensePlate", e.target.value.toUpperCase())}
+                    autoCapitalize="characters"
+                  />
+                </Field>
+              </div>
+              <Field id="description" label="What is wrong?">
+                <Textarea
+                  id="description"
+                  rows={4}
+                  placeholder="Warning lights, noises, when it started..."
+                  value={form.description}
+                  onChange={(e) => setField("description", e.target.value)}
+                />
+              </Field>
+            </Section>
+
+            <Section title="Your contact details" description="We send updates by SMS to this number.">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field id="name" label="Full name" error={errors.name}>
+                  <Input
+                    id="name"
+                    autoComplete="name"
+                    value={form.name}
+                    onChange={(e) => setField("name", e.target.value)}
+                    aria-invalid={!!errors.name}
+                  />
+                </Field>
+                <Field id="phone" label="Phone" error={errors.phone}>
+                  <Input
+                    id="phone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder="07XX XXX XXX"
+                    value={form.phone}
+                    onChange={(e) => setField("phone", e.target.value)}
+                    aria-invalid={!!errors.phone}
+                  />
+                </Field>
+                <Field id="email" label="Email" error={errors.email} className="sm:col-span-2">
+                  <Input
+                    id="email"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    value={form.email}
+                    onChange={(e) => setField("email", e.target.value)}
+                    aria-invalid={!!errors.email}
+                  />
+                </Field>
+              </div>
+            </Section>
+
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-muted-foreground">
+                {user
+                  ? "You pay by M-Pesa once the job is done."
+                  : "Next, log in or create an account. Your form is kept."}
+              </p>
+              <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={submitting}>
+                {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+                {submitting ? "Sending" : user ? "Send request" : "Continue"}
+              </Button>
+            </div>
+          </form>
         </div>
+      </Frame>
+    </Layout>
+  );
+}
+
+/** Visitors get container padding (PublicLayout has none); the AppShell pads already. */
+function Frame({ visitor, children }: { visitor: boolean; children: ReactNode }) {
+  if (!visitor) return <>{children}</>;
+  return <div className="container mx-auto px-4 py-8 sm:py-12">{children}</div>;
+}
+
+function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+  return (
+    <section className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-6">
+      <div>
+        <h2 className="text-base font-bold">{title}</h2>
+        {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>
-      </Layout>
+      {children}
+    </section>
+  );
+}
+
+function Field({
+  id,
+  label,
+  error,
+  className,
+  children,
+}: {
+  id: string;
+  label: string;
+  error?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={cn("min-w-0 space-y-2", className)}>
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+      {error && (
+        <p id={`${id}-error`} className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
