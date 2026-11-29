@@ -38,7 +38,11 @@ Status badge (ONE shared component `StatusBadge`): dot + label, neutral pill. pe
 - Clients create requests with only their own fields; DB forces status pending, unpaid, no mechanic/costs. Booking limit: 3 per hour, 10 per day per client (DB raises a clear error message: show it).
 - Client submits payment via RPC `submit_payment_reference(p_request_id uuid, p_reference text)` (sets payment_status 'pending' + reference). Never a direct update.
 - Mechanic may update only: status (assigned→in_progress→completed), started_at, completed_at, final_cost on their assigned jobs. Admin may update anything.
-- Client can read the profile (full_name, phone, avatar_url) of the mechanic assigned to their request.
+- Client gets the assigned mechanic's full_name, phone, avatar_url ONLY via RPC `get_assigned_mechanic(p_request_id uuid)` (returns 0 or 1 row). Clients cannot select the mechanic's profiles row (no email).
+- Once payment_status = 'paid', only an admin may change final_cost (DB error 'This job is already paid. Ask an admin to change the price.'). Hide/disable the price edit for mechanics on paid jobs.
+- `get_user_role(s)` only return the caller's own roles (or any, for admins).
+- SMS goes to the client_phone typed in the booking form (any number; owner decision).
+- sync-to-zoho is called with `{ requestId }` only (verify_jwt on). Zoho is OFF for now.
 - Mechanics can update only is_available and specializations on their mechanics row.
 
 ## Code rules
