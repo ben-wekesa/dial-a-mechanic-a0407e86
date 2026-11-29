@@ -1,120 +1,126 @@
-import { Bell, Volume2, Smartphone } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
-import { useNotifications } from '@/hooks/useNotifications';
-import { usePushNotifications } from '@/hooks/usePushNotifications';
-import { Button } from '@/components/ui/button';
+/**
+ * Notification settings card (in-app, sound, push) for a Settings page.
+ *
+ *   <NotificationPreferences />
+ */
+import { Bell, Smartphone, Volume2, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useNotifications } from "@/hooks/useNotifications";
+import { usePushNotifications } from "@/hooks/usePushNotifications";
 
 export const NotificationPreferences = () => {
   const { preferences, updatePreferences } = useNotifications();
   const { isSupported, isSubscribed, subscribe, unsubscribe, isLoading: pushLoading } = usePushNotifications();
 
-  if (!preferences) {
-    return (
-      <Card>
-        <CardContent className="flex items-center justify-center h-32">
-          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary" />
-        </CardContent>
-      </Card>
-    );
-  }
-
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Bell className="h-5 w-5" />
-          Notification Preferences
-        </CardTitle>
-        <CardDescription>
-          Configure how you receive notifications
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {/* In-App Notifications */}
-        <div className="flex items-center justify-between">
-          <div className="space-y-0.5">
-            <Label htmlFor="in-app" className="flex items-center gap-2">
-              <Bell className="h-4 w-4" />
-              In-App Notifications
-            </Label>
-            <p className="text-sm text-muted-foreground">
-              Show notifications in the app
-            </p>
-          </div>
-          <Switch
+    <section className="space-y-5 rounded-xl border border-border bg-card p-4 sm:p-6" aria-labelledby="notification-settings">
+      <div>
+        <h2 id="notification-settings" className="text-base font-bold">
+          Notifications
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">Choose how we tell you about your orders.</p>
+      </div>
+
+      {!preferences ? (
+        <div className="space-y-4" role="status" aria-label="Loading notification settings">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex items-center justify-between gap-4">
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-1/3" />
+                <Skeleton className="h-3 w-2/3" />
+              </div>
+              <Skeleton className="h-6 w-11 rounded-full" />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="divide-y divide-border">
+          <Row
             id="in-app"
-            checked={preferences.in_app_enabled}
-            onCheckedChange={(checked) => updatePreferences({ in_app_enabled: checked })}
+            icon={Bell}
+            label="In-app notifications"
+            description="Show updates in the bell at the top of the app."
+            control={
+              <Switch
+                id="in-app"
+                checked={preferences.in_app_enabled}
+                onCheckedChange={(checked) => updatePreferences({ in_app_enabled: checked })}
+              />
+            }
           />
-        </div>
-
-        {/* Sound */}
-        <div className="flex items-center justify-between">
-          <div className="space-y-0.5">
-            <Label htmlFor="sound" className="flex items-center gap-2">
-              <Volume2 className="h-4 w-4" />
-              Notification Sound
-            </Label>
-            <p className="text-sm text-muted-foreground">
-              Play a sound when you receive notifications
-            </p>
-          </div>
-          <Switch
+          <Row
             id="sound"
-            checked={preferences.sound_enabled}
-            onCheckedChange={(checked) => updatePreferences({ sound_enabled: checked })}
+            icon={Volume2}
+            label="Sound"
+            description="Play a sound when an update arrives."
+            control={
+              <Switch
+                id="sound"
+                checked={preferences.sound_enabled}
+                onCheckedChange={(checked) => updatePreferences({ sound_enabled: checked })}
+              />
+            }
+          />
+          <Row
+            id="push"
+            icon={Smartphone}
+            label="Push notifications"
+            description={
+              isSupported
+                ? isSubscribed
+                  ? "On for this device, even when the app is closed."
+                  : "Get updates on this device, even when the app is closed. Your browser will ask for permission."
+                : "This browser does not support push notifications."
+            }
+            control={
+              isSupported ? (
+                isSubscribed ? (
+                  <Button variant="outline" size="sm" onClick={unsubscribe} disabled={pushLoading}>
+                    {pushLoading ? "Working" : "Turn off"}
+                  </Button>
+                ) : (
+                  <Button size="sm" onClick={subscribe} disabled={pushLoading || !preferences.push_enabled}>
+                    {pushLoading ? "Working" : "Turn on"}
+                  </Button>
+                )
+              ) : (
+                <Switch id="push" checked={false} disabled />
+              )
+            }
           />
         </div>
-
-        {/* Push Notifications */}
-        <div className="flex items-center justify-between">
-          <div className="space-y-0.5">
-            <Label htmlFor="push" className="flex items-center gap-2">
-              <Smartphone className="h-4 w-4" />
-              Push Notifications
-            </Label>
-            <p className="text-sm text-muted-foreground">
-              {isSupported 
-                ? 'Receive notifications even when the app is closed'
-                : 'Push notifications are not supported in your browser'}
-            </p>
-          </div>
-          {isSupported ? (
-            isSubscribed ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={unsubscribe}
-                disabled={pushLoading}
-              >
-                {pushLoading ? 'Loading...' : 'Disable'}
-              </Button>
-            ) : (
-              <Button
-                size="sm"
-                onClick={subscribe}
-                disabled={pushLoading || !preferences.push_enabled}
-              >
-                {pushLoading ? 'Loading...' : 'Enable'}
-              </Button>
-            )
-          ) : (
-            <Switch
-              id="push"
-              checked={false}
-              disabled
-            />
-          )}
-        </div>
-
-        {isSupported && !isSubscribed && preferences.push_enabled && (
-          <p className="text-xs text-muted-foreground bg-muted p-2 rounded">
-            Click "Enable" to allow push notifications. Your browser will ask for permission.
-          </p>
-        )}
-      </CardContent>
-    </Card>
+      )}
+    </section>
   );
 };
+
+function Row({
+  id,
+  icon: Icon,
+  label,
+  description,
+  control,
+}: {
+  id: string;
+  icon: LucideIcon;
+  label: string;
+  description: string;
+  control: ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
+      <div className="min-w-0 space-y-1">
+        <Label htmlFor={id} className="flex items-center gap-2">
+          <Icon className="h-4 w-4 text-muted-foreground" aria-hidden />
+          {label}
+        </Label>
+        <p className="text-sm text-muted-foreground">{description}</p>
+      </div>
+      <div className="shrink-0">{control}</div>
+    </div>
+  );
+}

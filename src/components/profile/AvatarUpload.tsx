@@ -48,7 +48,7 @@ export function AvatarUpload({
     if (file.size > 2 * 1024 * 1024) {
       toast({
         title: "File too large",
-        description: "Please upload an image smaller than 2MB.",
+        description: "Please upload an image smaller than 2 MB.",
         variant: "destructive",
       });
       return;
@@ -95,15 +95,15 @@ export function AvatarUpload({
       await refetchProfile();
 
       toast({
-        title: "Avatar updated",
-        description: "Your profile picture has been updated successfully.",
+        title: "Photo updated",
+        description: "Your profile photo has been changed.",
       });
 
       onUploadComplete?.(avatarUrl);
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Upload failed",
-        description: error.message || "Failed to upload avatar",
+        description: error instanceof Error && error.message ? error.message : "Could not upload your photo. Try again.",
         variant: "destructive",
       });
       setPreviewUrl(null);
@@ -115,27 +115,28 @@ export function AvatarUpload({
   const displayUrl = previewUrl || currentAvatarUrl;
 
   return (
-    <div className="flex items-center gap-4">
-      <div className="relative">
+    <div className="flex min-w-0 items-center gap-4">
+      <div className="relative shrink-0">
         <Avatar className={sizeClasses[size]}>
           <AvatarImage src={displayUrl || undefined} alt="Profile" />
-          <AvatarFallback className="bg-primary/10">
-            <User className="w-1/2 h-1/2 text-primary" />
+          <AvatarFallback className="bg-secondary">
+            <User className="h-1/2 w-1/2 text-muted-foreground" aria-hidden />
           </AvatarFallback>
         </Avatar>
         {isUploading && (
-          <div className="absolute inset-0 flex items-center justify-center bg-background/80 rounded-full">
-            <Loader2 className="w-6 h-6 animate-spin text-primary" />
+          <div className="absolute inset-0 flex items-center justify-center rounded-full bg-background/80">
+            <Loader2 className="h-6 w-6 animate-spin text-foreground" aria-hidden />
           </div>
         )}
       </div>
-      <div>
+      <div className="min-w-0">
         <input
           ref={fileInputRef}
           type="file"
           accept="image/jpeg,image/png,image/gif,image/webp"
           onChange={handleFileSelect}
           className="hidden"
+          aria-label="Choose a profile photo"
         />
         <Button 
           variant="outline" 
@@ -143,11 +144,11 @@ export function AvatarUpload({
           onClick={() => fileInputRef.current?.click()}
           disabled={isUploading}
         >
-          <Camera className="w-4 h-4 mr-2" />
-          {isUploading ? "Uploading..." : "Change Avatar"}
+          <Camera className="h-4 w-4" aria-hidden />
+          {isUploading ? "Uploading" : "Change photo"}
         </Button>
-        <p className="text-xs text-muted-foreground mt-1">
-          JPG, PNG or GIF. Max 2MB.
+        <p className="mt-1 text-xs text-muted-foreground">
+          JPG, PNG, GIF or WebP. Max 2 MB.
         </p>
       </div>
     </div>

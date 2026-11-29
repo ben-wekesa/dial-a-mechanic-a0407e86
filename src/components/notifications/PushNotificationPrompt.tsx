@@ -69,12 +69,12 @@ export const PushNotificationPrompt = () => {
         <CardContent className="p-4">
           <div className="flex items-start gap-3">
             <div className="flex-shrink-0 p-2 rounded-full bg-secondary">
-              <Bell className="h-5 w-5 text-foreground" />
+              <Bell className="h-5 w-5 text-foreground" aria-hidden />
             </div>
             <div className="flex-1 min-w-0">
-              <h4 className="font-semibold text-sm mb-1">Enable Notifications</h4>
+              <h4 className="mb-1 text-sm font-semibold">Turn on notifications</h4>
               <p className="text-xs text-muted-foreground mb-3">
-                Get instant alerts for order updates, even when you're not on the site.
+                Get order updates on this device, even when the app is closed.
               </p>
               <div className="flex gap-2">
                 <Button
@@ -83,7 +83,7 @@ export const PushNotificationPrompt = () => {
                   disabled={isLoading}
                   className="flex-1"
                 >
-                  {isLoading ? 'Enabling...' : 'Enable'}
+                  {isLoading ? 'Turning on' : 'Turn on'}
                 </Button>
                 <Button
                   size="sm"
@@ -100,7 +100,7 @@ export const PushNotificationPrompt = () => {
               className="flex-shrink-0 p-1 rounded hover:bg-muted transition-colors"
               aria-label="Dismiss"
             >
-              <X className="h-4 w-4 text-muted-foreground" />
+              <X className="h-4 w-4 text-muted-foreground" aria-hidden />
             </button>
           </div>
         </CardContent>
