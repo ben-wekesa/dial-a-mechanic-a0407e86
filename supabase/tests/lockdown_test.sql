@@ -428,8 +428,11 @@ DO $$
 DECLARE n int;
 BEGIN
   SELECT count(*) INTO n FROM public.profiles WHERE id = 'c0000000-0000-4000-8000-00000000000c';
-  IF n <> 1 THEN RAISE EXCEPTION 'FAIL client cannot see assigned mechanic profile'; END IF;
-  RAISE NOTICE 'PASS client can see the assigned mechanic profile';
+  IF n <> 0 THEN RAISE EXCEPTION 'FAIL client can read the full mechanic profile row (incl. email)'; END IF;
+  SELECT count(*) INTO n FROM public.get_assigned_mechanic((SELECT id FROM public.service_requests WHERE problem_description = 'T2'))
+    WHERE full_name IS NOT NULL;
+  IF n <> 1 THEN RAISE EXCEPTION 'FAIL client cannot get assigned mechanic name/phone/photo via RPC'; END IF;
+  RAISE NOTICE 'PASS client gets only name/phone/photo of the assigned mechanic';
 END $$;
 
 DO $$
@@ -454,6 +457,10 @@ DECLARE n int;
 BEGIN
   SELECT count(*) INTO n FROM public.profiles WHERE id = 'c0000000-0000-4000-8000-00000000000c';
   IF n <> 0 THEN RAISE EXCEPTION 'FAIL client B sees a mechanic not assigned to them'; END IF;
+  SELECT count(*) INTO n FROM public.get_assigned_mechanic((SELECT id FROM public.service_requests WHERE problem_description = 'T2'));
+  IF n <> 0 THEN RAISE EXCEPTION 'FAIL client B gets another client''s mechanic via RPC'; END IF;
+  SELECT count(*) INTO n FROM unnest(public.get_user_roles('c0000000-0000-4000-8000-00000000000c'));
+  IF n <> 0 THEN RAISE EXCEPTION 'FAIL client B can look up another user''s roles'; END IF;
   RAISE NOTICE 'PASS other clients cannot see the mechanic profile';
 END $$;
 
@@ -518,5 +525,27 @@ BEGIN
   END IF;
   RAISE NOTICE 'PASS avatars bucket limits and no public listing';
 END $$;
+
+-- ===========================================================================
+-- paid jobs: mechanic cannot change the final price
+-- ===========================================================================
+DO $$
+BEGIN
+  INSERT INTO public.service_requests (id, client_id, service_type, location_address, client_name, client_phone, client_email, problem_description, status, mechanic_id, final_cost, payment_status)
+  VALUES ('f0000000-0000-4000-8000-00000000000f', 'a0000000-0000-4000-8000-00000000000a', 'emergency_rescue', 'Ngong Road', 'Paid Test', '+254700000009', 'p@example.test', 'PAIDLOCK', 'completed', 'c1000000-0000-4000-8000-00000000000c', 5000, 'paid');
+END $$;
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claims = '{"sub":"c0000000-0000-4000-8000-00000000000c","role":"authenticated"}';
+DO $$
+DECLARE blocked boolean := false;
+BEGIN
+  BEGIN
+    UPDATE public.service_requests SET final_cost = 1 WHERE id = 'f0000000-0000-4000-8000-00000000000f';
+  EXCEPTION WHEN OTHERS THEN blocked := SQLERRM LIKE '%already paid%';
+  END;
+  IF NOT blocked THEN RAISE EXCEPTION 'FAIL mechanic changed the price of a paid job'; END IF;
+  RAISE NOTICE 'PASS mechanic cannot change the price of a paid job';
+END $$;
+RESET ROLE;
 
 ROLLBACK;
