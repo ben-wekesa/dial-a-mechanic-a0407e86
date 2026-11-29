@@ -53,3 +53,9 @@ Status badge (ONE shared component `StatusBadge`): dot + label, neutral pill. pe
 - Empty, loading and error states on every list.
 - `npx tsc --noEmit -p tsconfig.app.json`, `npm run lint` (no new errors in files you touch) and `npm run build` must pass.
 - Do not push, deploy, or touch the live Supabase project. Commit locally on your branch with author already configured (brally-dev). No AI attribution in commits.
+
+## Owner decisions after foundation (2026-11-29)
+- SEO/structured data: REMOVE the aggregateRating (4.9/847), the named reviews, the old address call-a-mechanic.co.ke and all social accounts (@CallAMechanicKE, Facebook, Instagram) from index.html, useSEO, sitemap.xml, robots.txt. Site URL is `https://dialamechanic.vercel.app` (use `site.url`). Never invent ratings, reviews or counts anywhere on the site (also remove any made-up stats/testimonials on the landing page).
+- Visitors may fill the /request form; on submit they log in or sign up and the booking is created with what they typed (form kept in sessionStorage and restored after login). Already supported by the foundation routing.
+- Logo tile: orange (primary) tile is approved.
+- Mechanic live location: if the latest location update is older than 5 minutes, the client sees "Location not available right now" instead of a stale pin.
