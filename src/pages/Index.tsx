@@ -46,8 +46,23 @@ const Index = () => {
   return (
     <PublicLayout>
       {/* Hero */}
-      <section aria-labelledby="hero-heading" className="border-b border-border">
-        <div className="container mx-auto px-4 py-16 sm:py-20 lg:py-28">
+      {/* The hero sits on the roadside photo, so it always uses the dark tokens (white text) in both themes. */}
+      <section
+        aria-labelledby="hero-heading"
+        className="dark relative overflow-hidden border-b border-border bg-background text-foreground"
+      >
+        <picture aria-hidden>
+          <source media="(max-width: 768px)" srcSet="/hero-roadside-mobile.jpg" />
+          <img
+            src="/hero-roadside.jpg"
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover object-bottom lg:object-center"
+            loading="eager"
+            fetchPriority="high"
+          />
+        </picture>
+        <div className="absolute inset-0 bg-background/55 lg:bg-background/35" aria-hidden />
+        <div className="relative container mx-auto px-4 py-20 sm:py-24 lg:py-32">
           <div className="max-w-3xl">
             <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-secondary px-3 py-1 text-xs font-medium text-muted-foreground">
               <MapPin className="h-3.5 w-3.5" aria-hidden />
@@ -56,7 +71,7 @@ const Index = () => {
             <h1 id="hero-heading" className="text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl">
               A mechanic comes to you, wherever your car is.
             </h1>
-            <p className="mt-6 max-w-2xl text-lg text-muted-foreground">
+            <p className="mt-6 max-w-2xl text-lg text-foreground/85">
               Broken down on the road or need a service at home? Request a mechanic online, follow them live on the
               map and pay by M-Pesa when the job is done.
             </p>
