@@ -10,7 +10,7 @@
  * index.html also reads these at build time (see the `siteHtml` plugin in
  * vite.config.ts, which replaces %SITE_*% placeholders).
  *
- * Values marked TO CONFIRM are awaiting the owner's confirmation (REVAMP_SPEC.md).
+ * Email and paybill confirmed by the owner 2026-11-29.
  */
 
 const PHONE_E164 = "+254729219485";
@@ -32,12 +32,12 @@ export const site = {
   whatsappHref: (text?: string) =>
     `https://wa.me/${PHONE_E164.replace(/\D/g, "")}${text ? `?text=${encodeURIComponent(text)}` : ""}`,
 
-  /** TO CONFIRM */
+  /** Confirmed by the owner 2026-11-29. */
   email: "support@dialamechanic.co.ke",
   emailHref: "mailto:support@dialamechanic.co.ke",
 
   mpesa: {
-    /** TO CONFIRM */
+    /** Confirmed by the owner 2026-11-29. */
     paybill: "400200",
     /** How the client fills the M-Pesa "Account No" field. */
     accountFormat: "First 8 characters of the order number, in capitals",
