@@ -19,7 +19,7 @@ export const site = {
   name: "Dial-a-Mechanic",
   tagline: "24/7 mobile mechanics",
   /** Public site origin, no trailing slash. Used for canonical/OG URLs. */
-  url: "https://www.call-a-mechanic.co.ke",
+  url: "https://dialamechanic.vercel.app",
 
   /** E.164 phone number, e.g. for tel: links and structured data. */
   phone: PHONE_E164,

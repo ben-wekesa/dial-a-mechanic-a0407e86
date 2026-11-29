@@ -1,49 +1,15 @@
-# Robots.txt for Call A Mechanic Kenya
-# Mobile Mechanic & Roadside Assistance Service
-# https://www.call-a-mechanic.co.ke
+# Dial-a-Mechanic
+# Host must match site.url in src/config/site.ts (checked by tests/seo.test.ts).
 
 User-agent: *
-
-# Allow all public pages for SEO
 Allow: /
 Allow: /request
-Allow: /request?service=emergency
-Allow: /request?service=home
 
-# Allow assets
-Allow: /hero-roadside.png
-Allow: /hero-roadside-mobile.png
-Allow: /*.js$
-Allow: /*.css$
-
-# Disallow thin content and private pages
-Disallow: /orders
+# Signed-in app pages
 Disallow: /login
+Disallow: /orders
 Disallow: /settings
-
-# Disallow admin and mechanic dashboards (private)
 Disallow: /admin
-Disallow: /admin/*
 Disallow: /mechanic
-Disallow: /mechanic/*
 
-# Disallow API and internal routes
-Disallow: /api/
-Disallow: /_/
-
-# Specific bot instructions for faster crawling
-User-agent: Googlebot
-Crawl-delay: 0
-
-User-agent: Bingbot
-Crawl-delay: 1
-
-User-agent: Slurp
-Crawl-delay: 1
-
-# General crawl delay
-User-agent: *
-Crawl-delay: 1
-
-# Sitemap location
-Sitemap: https://www.call-a-mechanic.co.ke/sitemap.xml
+Sitemap: https://dialamechanic.vercel.app/sitemap.xml

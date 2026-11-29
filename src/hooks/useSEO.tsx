@@ -20,47 +20,42 @@ interface SEOConfig {
 
 const BASE_URL = site.url;
 
-// "Near me" focused keywords - these are CRITICAL for local search
-const NEAR_ME_KEYWORDS = 'mechanic near me, mobile mechanic near me, car mechanic near me, auto mechanic near me, mechanic near me open now, 24 hour mechanic near me, emergency mechanic near me, roadside assistance near me, car repair near me, auto repair near me, garage near me, car service near me, tire repair near me, battery replacement near me, brake repair near me, oil change near me, car diagnostic near me, towing service near me';
-
-// Core brand and service keywords
-const CORE_KEYWORDS = 'call a mechanic, mechanic Nairobi, mobile mechanic Nairobi, nearest garage Nairobi, best garage Nairobi, roadside assistance Nairobi, car repair Nairobi, emergency mechanic Nairobi, auto repair Nairobi, vehicle breakdown Nairobi, 24/7 mechanic Nairobi, car service Nairobi, mechanic near me Nairobi, mobile auto repair Nairobi, emergency car repair Nairobi, best mechanic Nairobi, affordable mechanic Nairobi, trusted mechanics Nairobi, professional car repair Nairobi, on demand mechanic Nairobi, same day mechanic Nairobi';
-
-// Nairobi neighborhoods and local targeting keywords
-const CITY_KEYWORDS = 'mechanic Nairobi, roadside assistance Nairobi, mobile mechanic Nairobi, car repair Nairobi, garage Nairobi, mechanic Westlands, mechanic Kilimani, mechanic Karen, mechanic Lavington, mechanic Parklands, mechanic Eastleigh, mechanic Embakasi, mechanic Kasarani, mechanic Rongai, mechanic Kitengela, mechanic Thika';
-
-// Service-specific keywords for intent targeting
-const SERVICE_KEYWORDS = 'battery jumpstart Kenya, battery replacement Nairobi, tire change Kenya, puncture repair Nairobi, engine repair Kenya, brake repair Nairobi, oil change Kenya, car diagnostic Nairobi, engine overheating Kenya, car wont start Kenya, car won\'t start, flat tire Kenya, dead battery Kenya, car breakdown help, vehicle breakdown recovery, mobile car repair, home car service, doorstep car repair, car not starting, engine light on, brakes squeaking, car overheating';
-
-// Emergency and urgency keywords
-const EMERGENCY_KEYWORDS = 'emergency mechanic, emergency roadside assistance, 24/7 mechanic, 24 hour car repair, late night mechanic, weekend mechanic, Sunday mechanic, holiday mechanic, urgent car repair, immediate car help, stranded car help, breakdown rescue, car rescue service';
-
-// Local language and colloquial keywords
-const LOCAL_KEYWORDS = 'fundi wa gari Kenya, mitambo Kenya, dial a mechanic Kenya, on-site mechanic Nairobi, home mechanic service Kenya, mobile garage Kenya, car fix Kenya, fundi magari Nairobi, auto fundi Kenya, gari repair Kenya';
-
-// Long-tail question keywords (voice search optimization)
-const QUESTION_KEYWORDS = 'where can I find a mechanic near me, how to find a mechanic near me, who repairs cars near me, how much does a mobile mechanic cost, can a mechanic come to my house, is there a mechanic near me, what mechanic is open now, which garage is near me, how to get roadside assistance in Kenya, where to call when car breaks down';
-
-const ALL_KEYWORDS = `${NEAR_ME_KEYWORDS}, ${CORE_KEYWORDS}, ${CITY_KEYWORDS}, ${SERVICE_KEYWORDS}, ${EMERGENCY_KEYWORDS}, ${LOCAL_KEYWORDS}, ${QUESTION_KEYWORDS}`;
+// Keep keywords and descriptions factual: no response times, ratings or
+// claims we cannot back up (REVAMP_SPEC.md "Owner decisions").
+const KEYWORDS = [
+  'mobile mechanic Nairobi',
+  'mechanic near me',
+  'mechanic near me Nairobi',
+  'car repair Nairobi',
+  'roadside assistance Nairobi',
+  'emergency mechanic Nairobi',
+  'car breakdown Nairobi',
+  'car service at home Nairobi',
+  'mechanic Westlands',
+  'mechanic Kilimani',
+  'mechanic Karen',
+  'mechanic Embakasi',
+  'dial a mechanic',
+  'fundi wa gari Nairobi',
+].join(', ');
 
 const PUBLIC_SEO: Record<string, SEOConfig> = {
   '/': {
-    title: `Mechanic Near Me | 24/7 Mobile Mechanic Nairobi, Kenya | ${site.name}`,
-    description: `Need a mechanic near me? ${site.name} Nairobi, Kenya provides 24/7 mobile mechanics & roadside assistance in Nairobi. Fast 30-min response. Licensed mechanics come to you! Call ${site.phone}`,
-    keywords: ALL_KEYWORDS,
+    title: `Mobile Mechanic in Nairobi | ${site.name}`,
+    description: `${site.name} sends a mobile mechanic to you in Nairobi, 24/7. Request online, follow your mechanic live and pay by M-Pesa. Call ${site.phone}.`,
+    keywords: KEYWORDS,
     ogType: 'website',
   },
   '/request': {
-    title: 'Request a Mechanic Near Me | 24/7 Mobile Auto Repair Nairobi, Kenya',
-    description: `Get a mechanic near me in minutes! Request emergency roadside assistance or home car repairs in Nairobi. 30-min response time. Book online or call ${site.phone}.`,
-    keywords: `request mechanic near me, book mechanic Nairobi, emergency mechanic request, mobile mechanic booking, car repair request Nairobi, roadside assistance request, mechanic callout Nairobi, get mechanic now, ${NEAR_ME_KEYWORDS}, ${CORE_KEYWORDS}`,
+    title: `Request a Mechanic in Nairobi | ${site.name}`,
+    description: `Request a mobile mechanic in Nairobi: emergency rescue, repair at home or a normal service. Book online or call ${site.phone}.`,
+    keywords: `request a mechanic Nairobi, book a mechanic Nairobi, emergency mechanic Nairobi, ${KEYWORDS}`,
     canonicalPath: '/request',
     ogType: 'website',
   },
   '/login': {
-    title: `Log in | ${site.name} Kenya`,
-    description: `Log in to your ${site.name} account to request mechanics, track your orders and pay. Kenya's mobile mechanic service.`,
-    keywords: 'login dial a mechanic, mechanic account Kenya, sign in auto repair',
+    title: `Log in | ${site.name}`,
+    description: `Log in to your ${site.name} account to request a mechanic, follow your orders and pay.`,
     canonicalPath: '/login',
     ogType: 'website',
   },
