@@ -1,95 +1,80 @@
+/**
+ * Marketing footer for visitor pages (usually via <PublicLayout>).
+ * Contact details come from src/config/site.ts. No address or social links
+ * until real ones exist.
+ */
 import { Link } from "react-router-dom";
-import { Wrench, Phone, Mail, MapPin, Facebook, Twitter, Instagram } from "lucide-react";
+import { Mail, MessageCircle, Phone, Wrench } from "lucide-react";
+import { site } from "@/config/site";
+import { visitorLogin, visitorNavigation } from "@/config/navigation";
+
+const linkClass = "text-sm text-muted-foreground transition-colors hover:text-foreground";
 
 export function Footer() {
   return (
-    <footer className="bg-card border-t border-border">
+    <footer className="border-t border-border bg-background">
       <div className="container mx-auto px-4 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          {/* Brand */}
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-                <Wrench className="w-5 h-5 text-primary-foreground" />
-              </div>
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <Wrench className="h-5 w-5" aria-hidden />
+              </span>
               <div>
-                <h3 className="font-bold text-foreground">Call A Mechanic</h3>
-                <p className="text-xs text-muted-foreground">24/7 Auto Service</p>
+                <p className="font-bold text-foreground">{site.name}</p>
+                <p className="text-xs text-muted-foreground">{site.tagline}</p>
               </div>
             </div>
             <p className="text-sm text-muted-foreground">
-              Your trusted partner for all automotive needs. Professional mechanics at your doorstep.
+              Professional mechanics at your doorstep, day and night.
             </p>
           </div>
 
-          {/* Quick Links */}
           <div className="space-y-4">
-            <h4 className="font-semibold text-foreground">Quick Links</h4>
-            <nav className="flex flex-col gap-2">
-              <Link to="/" className="text-sm text-muted-foreground hover:text-primary transition-colors">
-                Our Services
-              </Link>
-              <Link to="/request" className="text-sm text-muted-foreground hover:text-primary transition-colors">
-                Request Mechanic
-              </Link>
-              <Link to="/orders" className="text-sm text-muted-foreground hover:text-primary transition-colors">
-                Track Orders
-              </Link>
-              <Link to="/login" className="text-sm text-muted-foreground hover:text-primary transition-colors">
-                Login / Register
-              </Link>
+            <h2 className="text-sm font-semibold text-foreground">Quick links</h2>
+            <nav className="flex flex-col gap-2" aria-label="Footer">
+              {[...visitorNavigation, visitorLogin].map((link) => (
+                <Link key={link.href} to={link.href} className={linkClass}>
+                  {link.label}
+                </Link>
+              ))}
             </nav>
           </div>
 
-          {/* Contact */}
           <div className="space-y-4">
-            <h4 className="font-semibold text-foreground">Contact Us</h4>
+            <h2 className="text-sm font-semibold text-foreground">Contact us</h2>
             <div className="flex flex-col gap-3">
-              <a href="tel:+254729219485" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors">
-                <Phone className="w-4 h-4" />
-                +254 729 219485
+              <a href={site.phoneHref} className={`flex items-center gap-2 ${linkClass}`}>
+                <Phone className="h-4 w-4" aria-hidden />
+                {site.phoneDisplay}
               </a>
-              <a href="mailto:support@dialamechanic.com" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors">
-                <Mail className="w-4 h-4" />
-                support@dialamechanic.com
+              <a href={site.whatsappHref()} target="_blank" rel="noopener noreferrer" className={`flex items-center gap-2 ${linkClass}`}>
+                <MessageCircle className="h-4 w-4" aria-hidden />
+                WhatsApp
               </a>
-              <div className="flex items-start gap-2 text-sm text-muted-foreground">
-                <MapPin className="w-4 h-4 mt-0.5" />
-                <span>123 Garage Street, Auto City, AC 12345</span>
-              </div>
+              <a href={site.emailHref} className={`flex items-center gap-2 break-all ${linkClass}`}>
+                <Mail className="h-4 w-4 shrink-0" aria-hidden />
+                {site.email}
+              </a>
             </div>
           </div>
 
-          {/* Social & Hours */}
           <div className="space-y-4">
-            <h4 className="font-semibold text-foreground">Working Hours</h4>
+            <h2 className="text-sm font-semibold text-foreground">Working hours</h2>
             <div className="space-y-2 text-sm text-muted-foreground">
-              <p>Emergency Service: <span className="text-primary font-medium">24/7</span></p>
-              <p>Regular Service: Mon-Sat 8AM-8PM</p>
-              <p>Sunday: 10AM-6PM</p>
-            </div>
-            <div className="flex gap-3 pt-2">
-              <a href="#" className="w-9 h-9 rounded-lg bg-secondary flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-colors">
-                <Facebook className="w-4 h-4" />
-              </a>
-              <a href="#" className="w-9 h-9 rounded-lg bg-secondary flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-colors">
-                <Twitter className="w-4 h-4" />
-              </a>
-              <a href="#" className="w-9 h-9 rounded-lg bg-secondary flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-colors">
-                <Instagram className="w-4 h-4" />
-              </a>
+              <p>
+                Emergency service: <span className="font-medium text-foreground">24/7</span>
+              </p>
+              <p>Regular service: Mon to Sat, 8AM to 8PM</p>
+              <p>Sunday: 10AM to 6PM</p>
             </div>
           </div>
         </div>
 
-        <div className="mt-12 pt-6 border-t border-border flex flex-col md:flex-row items-center justify-between gap-4">
+        <div className="mt-12 border-t border-border pt-6">
           <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} Call A Mechanic. All rights reserved.
+            © {new Date().getFullYear()} {site.name}. All rights reserved.
           </p>
-          <div className="flex gap-4 text-sm text-muted-foreground">
-            <a href="#" className="hover:text-primary transition-colors">Privacy Policy</a>
-            <a href="#" className="hover:text-primary transition-colors">Terms of Service</a>
-          </div>
         </div>
       </div>
     </footer>

@@ -1,45 +1,62 @@
+/**
+ * Route guard.
+ *
+ *   <ProtectedRoute requiredRole="admin">...</ProtectedRoute>      admins only
+ *   <ProtectedRoute requiredRole="mechanic">...</ProtectedRoute>   mechanics only
+ *   <ProtectedRoute clientOnly>...</ProtectedRoute>                clients only (not admin/mechanic)
+ *   <ProtectedRoute clientOnly allowVisitors>...</ProtectedRoute>  clients + signed-out visitors
+ *   <ProtectedRoute>...</ProtectedRoute>                           any signed-in user
+ *
+ * Visitors (unless allowVisitors) go to /login with `state.from` so Login can
+ * send them back. Signed-in users who are not allowed go to THEIR home
+ * (getRoleHome), never to the marketing page.
+ */
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { Loader2 } from "lucide-react";
+import { FullPageLoader } from "@/components/shared/FullPageLoader";
+import type { AppRole } from "@/lib/roles";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
-  requiredRole?: "admin" | "mechanic" | "client";
-  allowedRoles?: Array<"admin" | "mechanic" | "client">;
+  requiredRole?: Exclude<AppRole, "client">;
+  allowedRoles?: Array<Exclude<AppRole, "client">>;
+  /** Only users who are neither admin nor mechanic. */
+  clientOnly?: boolean;
+  /** Let signed-out visitors through (the page handles login itself). */
+  allowVisitors?: boolean;
 }
 
-export function ProtectedRoute({ 
-  children, 
+export function ProtectedRoute({
+  children,
   requiredRole,
-  allowedRoles 
+  allowedRoles,
+  clientOnly = false,
+  allowVisitors = false,
 }: ProtectedRouteProps) {
-  const { user, role, roles, loading, hasRole } = useAuth();
+  const { user, loading, hasRole, isClient, home } = useAuth();
   const location = useLocation();
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          <p className="text-muted-foreground">Loading...</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <FullPageLoader />;
 
   if (!user) {
+    if (allowVisitors) return <>{children}</>;
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  // Check if user has required role (check all roles, not just primary)
-  if (requiredRole && !hasRole(requiredRole)) {
-    return <Navigate to="/" replace />;
-  }
+  const blocked =
+    (requiredRole && !hasRole(requiredRole)) ||
+    (allowedRoles && !allowedRoles.some((r) => hasRole(r))) ||
+    (clientOnly && !isClient);
 
-  // Check if user has one of allowed roles
-  if (allowedRoles && !allowedRoles.some(r => hasRole(r))) {
-    return <Navigate to="/" replace />;
-  }
+  if (blocked) return <Navigate to={home} replace />;
 
+  return <>{children}</>;
+}
+
+/** For "/" and "/login": visitors see the page, signed-in users go home. */
+export function VisitorOnlyRoute({ children }: { children: React.ReactNode }) {
+  const { user, loading, home } = useAuth();
+  if (loading) return <FullPageLoader />;
+  if (user) return <Navigate to={home} replace />;
   return <>{children}</>;
 }

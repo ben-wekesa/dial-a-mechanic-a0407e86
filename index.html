@@ -3,15 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- Apply the saved theme before first paint (next-themes key "theme"; default follows the OS). -->
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("theme") || "system";
+          if (t === "system") t = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+          document.documentElement.classList.add(t);
+        } catch (e) {}
+      })();
+    </script>
     
     <!-- Google Search Console Verification -->
     <meta name="google-site-verification" content="yRfrRDi89tE6H04rnhY4Zn6xaLLVk07Yn3dc6j-ONT4" />
     
     <!-- Primary SEO Meta Tags - Optimized for "mechanic near me" -->
-    <title>Mechanic Near Me | 24/7 Mobile Mechanic Nairobi, Kenya | Call A Mechanic</title>
-    <meta name="description" content="Need a mechanic near me? Call A Mechanic Nairobi, Kenya provides 24/7 mobile mechanics & roadside assistance in Nairobi. Fast 30-min response. Licensed mechanics come to you! Call +254729219485" />
+    <title>Mechanic Near Me | 24/7 Mobile Mechanic Nairobi, Kenya | %SITE_NAME%</title>
+    <meta name="description" content="Need a mechanic near me? %SITE_NAME% Nairobi, Kenya provides 24/7 mobile mechanics & roadside assistance in Nairobi. Fast 30-min response. Licensed mechanics come to you! Call %SITE_PHONE%" />
     <meta name="keywords" content="mechanic near me, mobile mechanic near me, car mechanic near me, auto mechanic near me, mechanic near me open now, 24 hour mechanic near me, emergency mechanic near me, roadside assistance near me, car repair near me, call a mechanic, mechanic Nairobi, mobile mechanic Nairobi, nearest garage Nairobi, best garage Nairobi, roadside assistance Nairobi, car repair Nairobi, emergency mechanic Nairobi, auto repair Nairobi, vehicle breakdown Nairobi, 24/7 mechanic Nairobi, car service Nairobi, mechanic near me Nairobi, mobile auto repair Nairobi, emergency car repair Nairobi, best mechanic Nairobi, affordable mechanic Nairobi, trusted mechanics Nairobi, professional car repair Nairobi, battery jumpstart Nairobi, battery replacement Nairobi, tire change Nairobi, puncture repair Nairobi, engine repair Nairobi, brake repair Nairobi, oil change Nairobi, car diagnostic Nairobi, engine overheating Nairobi, car wont start Nairobi, towing service Nairobi, car breakdown service Nairobi, fundi wa gari Nairobi, mitambo Nairobi, dial a mechanic Nairobi, on-site mechanic Nairobi, home mechanic service Nairobi, mobile garage Nairobi, where can I find a mechanic near me, how to find a mechanic near me" />
-    <meta name="author" content="Call A Mechanic Nairobi" />
+    <meta name="author" content="%SITE_NAME% Nairobi" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <meta name="googlebot" content="index, follow, max-image-preview:large" />
     <meta name="bingbot" content="index, follow" />
@@ -22,49 +33,50 @@
     <meta name="geo.placename" content="Nairobi, Kenya" />
     <meta name="geo.position" content="-1.2921;36.8219" />
     <meta name="ICBM" content="-1.2921, 36.8219" />
-    <meta name="DC.title" content="Mechanic Near Me - Call A Mechanic Kenya" />
+    <meta name="DC.title" content="Mechanic Near Me - %SITE_NAME% Kenya" />
     
     <!-- Language -->
-    <link rel="alternate" hreflang="en-ke" href="https://www.call-a-mechanic.co.ke/" />
-    <link rel="alternate" hreflang="en" href="https://www.call-a-mechanic.co.ke/" />
-    <link rel="alternate" hreflang="sw" href="https://www.call-a-mechanic.co.ke/" />
-    <link rel="alternate" hreflang="x-default" href="https://www.call-a-mechanic.co.ke/" />
+    <link rel="alternate" hreflang="en-ke" href="%SITE_URL%/" />
+    <link rel="alternate" hreflang="en" href="%SITE_URL%/" />
+    <link rel="alternate" hreflang="sw" href="%SITE_URL%/" />
+    <link rel="alternate" hreflang="x-default" href="%SITE_URL%/" />
     
     <!-- Canonical URL -->
-    <link rel="canonical" href="https://www.call-a-mechanic.co.ke/" />
+    <link rel="canonical" href="%SITE_URL%/" />
     
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://www.call-a-mechanic.co.ke/" />
-    <meta property="og:title" content="Mechanic Near Me | 24/7 Mobile Mechanic Nairobi, Kenya | Call A Mechanic" />
+    <meta property="og:url" content="%SITE_URL%/" />
+    <meta property="og:title" content="Mechanic Near Me | 24/7 Mobile Mechanic Nairobi, Kenya | %SITE_NAME%" />
     <meta property="og:description" content="Need a mechanic near me? 24/7 mobile mechanics & roadside assistance in Nairobi, Kenya. Fast 30-min response. Licensed mechanics come to you!" />
-    <meta property="og:image" content="https://www.call-a-mechanic.co.ke/hero-roadside.png" />
+    <meta property="og:image" content="%SITE_URL%/hero-roadside.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Mobile Mechanic Kenya - 24/7 Roadside Assistance Near You" />
     <meta property="og:locale" content="en_KE" />
-    <meta property="og:site_name" content="Call A Mechanic Kenya" />
+    <meta property="og:site_name" content="%SITE_NAME% Kenya" />
     <meta property="og:see_also" content="https://www.facebook.com/CallAMechanicKenya" />
     
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:url" content="https://www.call-a-mechanic.co.ke/" />
+    <meta name="twitter:url" content="%SITE_URL%/" />
     <meta name="twitter:title" content="Mechanic Near Me | 24/7 Mobile Mechanic Nairobi, Kenya" />
-    <meta name="twitter:description" content="Need a mechanic near me? 24/7 mobile mechanics & roadside assistance in Nairobi, Kenya. Fast 30-min response. Call +254729219485!" />
-    <meta name="twitter:image" content="https://www.call-a-mechanic.co.ke/hero-roadside.png" />
-    <meta name="twitter:image:alt" content="Call A Mechanic Kenya - Mobile Mechanic Near You" />
+    <meta name="twitter:description" content="Need a mechanic near me? 24/7 mobile mechanics & roadside assistance in Nairobi, Kenya. Fast 30-min response. Call %SITE_PHONE%!" />
+    <meta name="twitter:image" content="%SITE_URL%/hero-roadside.png" />
+    <meta name="twitter:image:alt" content="%SITE_NAME% Kenya - Mobile Mechanic Near You" />
     <meta name="twitter:site" content="@CallAMechanicKE" />
     <meta name="twitter:creator" content="@CallAMechanicKE" />
     
     <!-- Additional SEO Meta -->
-    <meta name="theme-color" content="#f59e0b" />
-    <meta name="msapplication-TileColor" content="#f59e0b" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="msapplication-TileColor" content="#000000" />
     <meta name="format-detection" content="telephone=yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Call A Mechanic" />
-    <meta name="application-name" content="Call A Mechanic Kenya" />
+    <meta name="apple-mobile-web-app-title" content="%SITE_NAME%" />
+    <meta name="application-name" content="%SITE_NAME% Kenya" />
 
     <!-- Page Speed & Performance hints -->
     <meta http-equiv="x-dns-prefetch-control" content="on" />
@@ -76,7 +88,7 @@
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23f59e0b'/%3E%3Cpath d='M16 40h32l4-10-8-12H20l-8 12z' fill='%230b1320'/%3E%3Ccircle cx='24' cy='44' r='6' fill='%23ffffff'/%3E%3Ccircle cx='40' cy='44' r='6' fill='%23ffffff'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ff9500'/%3E%3Cpath d='M16 40h32l4-10-8-12H20l-8 12z' fill='%23000000'/%3E%3Ccircle cx='24' cy='44' r='6' fill='%23ffffff'/%3E%3Ccircle cx='40' cy='44' r='6' fill='%23ffffff'/%3E%3C/svg%3E"
     />
     <link rel="apple-touch-icon" href="/hero-roadside.png" />
     
@@ -91,20 +103,20 @@
       "@graph": [
         {
           "@type": ["LocalBusiness", "AutoRepair", "EmergencyService", "ProfessionalService"],
-          "@id": "https://www.call-a-mechanic.co.ke/#business",
-          "name": "Call A Mechanic Kenya",
-          "alternateName": ["Call A Mechanic", "Mobile Mechanic Kenya", "Mechanic Near Me Kenya", "Dial A Mechanic Kenya", "Fundi wa Gari Kenya", "24/7 Mechanic Kenya"],
+          "@id": "%SITE_URL%/#business",
+          "name": "%SITE_NAME% Kenya",
+          "alternateName": ["%SITE_NAME%", "Mobile Mechanic Kenya", "Mechanic Near Me Kenya", "Dial A Mechanic Kenya", "Fundi wa Gari Kenya", "24/7 Mechanic Kenya"],
           "description": "Need a mechanic near me? Nairobi's leading 24/7 mobile mechanic and roadside assistance service. Professional auto repair at your location in 30 minutes or less. Serving Nairobi and Nairobi County.",
-          "url": "https://www.call-a-mechanic.co.ke",
-          "telephone": "+254729219485",
-          "email": "info@call-a-mechanic.co.ke",
+          "url": "%SITE_URL%",
+          "telephone": "%SITE_PHONE%",
+          "email": "%SITE_EMAIL%",
           "image": [
-            "https://www.call-a-mechanic.co.ke/hero-roadside.png",
-            "https://www.call-a-mechanic.co.ke/hero-roadside-mobile.png"
+            "%SITE_URL%/hero-roadside.png",
+            "%SITE_URL%/hero-roadside-mobile.png"
           ],
           "logo": {
             "@type": "ImageObject",
-            "url": "https://www.call-a-mechanic.co.ke/hero-roadside.png",
+            "url": "%SITE_URL%/hero-roadside.png",
             "width": 1200,
             "height": 630
           },
@@ -220,18 +232,18 @@
                 "@type": "Offer",
                 "itemOffered": {
                   "@type": "Service",
-                  "@id": "https://www.call-a-mechanic.co.ke/#emergency-roadside",
+                  "@id": "%SITE_URL%/#emergency-roadside",
                   "name": "Emergency Roadside Assistance",
                   "alternateName": ["24/7 Roadside Help", "Breakdown Rescue", "Emergency Mechanic Near Me"],
                   "description": "24/7 emergency breakdown assistance anywhere in Kenya. Fast 30-minute response time.",
                   "serviceType": "Emergency Roadside Assistance",
-                  "provider": {"@id": "https://www.call-a-mechanic.co.ke/#business"},
+                  "provider": {"@id": "%SITE_URL%/#business"},
                   "areaServed": {"@type": "Country", "name": "Kenya"},
                   "availableChannel": {
                     "@type": "ServiceChannel",
-                    "serviceUrl": "https://www.call-a-mechanic.co.ke/request?service=emergency",
-                    "servicePhone": "+254729219485",
-                    "serviceSmsNumber": "+254729219485"
+                    "serviceUrl": "%SITE_URL%/request?service=emergency",
+                    "servicePhone": "%SITE_PHONE%",
+                    "serviceSmsNumber": "%SITE_PHONE%"
                   }
                 },
                 "availability": "https://schema.org/InStock",
@@ -246,12 +258,12 @@
                 "@type": "Offer",
                 "itemOffered": {
                   "@type": "Service",
-                  "@id": "https://www.call-a-mechanic.co.ke/#home-repair",
+                  "@id": "%SITE_URL%/#home-repair",
                   "name": "Home Car Repair",
                   "alternateName": ["Doorstep Car Repair", "Mobile Mechanic At Home", "Home Mechanic Service"],
                   "description": "Professional car repair and maintenance at your home or office. Convenient, reliable mobile mechanic service.",
                   "serviceType": "Mobile Auto Repair",
-                  "provider": {"@id": "https://www.call-a-mechanic.co.ke/#business"},
+                  "provider": {"@id": "%SITE_URL%/#business"},
                   "areaServed": {"@type": "Country", "name": "Kenya"}
                 }
               },
@@ -355,14 +367,14 @@
             "https://www.facebook.com/CallAMechanicKenya",
             "https://twitter.com/CallAMechanicKE",
             "https://www.instagram.com/callamechanickenya",
-            "https://wa.me/254729219485"
+            "%SITE_WHATSAPP_URL%"
           ],
           "potentialAction": [
             {
               "@type": "OrderAction",
               "target": {
                 "@type": "EntryPoint",
-                "urlTemplate": "https://www.call-a-mechanic.co.ke/request",
+                "urlTemplate": "%SITE_URL%/request",
                 "actionPlatform": [
                   "http://schema.org/DesktopWebPlatform",
                   "http://schema.org/MobileWebPlatform"
@@ -377,45 +389,45 @@
               "@type": "CommunicateAction",
               "target": {
                 "@type": "EntryPoint",
-                "urlTemplate": "tel:+254729219485"
+                "urlTemplate": "tel:%SITE_PHONE%"
               }
             }
           ]
         },
         {
           "@type": "WebSite",
-          "@id": "https://www.call-a-mechanic.co.ke/#website",
-          "url": "https://www.call-a-mechanic.co.ke",
-          "name": "Call A Mechanic Kenya",
+          "@id": "%SITE_URL%/#website",
+          "url": "%SITE_URL%",
+          "name": "%SITE_NAME% Kenya",
           "description": "Find a mechanic near me - Kenya's #1 mobile mechanic service. 24/7 roadside assistance and home car repair countrywide.",
           "publisher": {
-            "@id": "https://www.call-a-mechanic.co.ke/#organization"
+            "@id": "%SITE_URL%/#organization"
           },
           "inLanguage": ["en-KE", "en", "sw"],
           "potentialAction": {
             "@type": "SearchAction",
             "target": {
               "@type": "EntryPoint",
-              "urlTemplate": "https://www.call-a-mechanic.co.ke/request?q={search_term_string}"
+              "urlTemplate": "%SITE_URL%/request?q={search_term_string}"
             },
             "query-input": "required name=search_term_string"
           }
         },
         {
           "@type": "Organization",
-          "@id": "https://www.call-a-mechanic.co.ke/#organization",
-          "name": "Call A Mechanic Kenya",
-          "url": "https://www.call-a-mechanic.co.ke",
+          "@id": "%SITE_URL%/#organization",
+          "name": "%SITE_NAME% Kenya",
+          "url": "%SITE_URL%",
           "logo": {
             "@type": "ImageObject",
-            "url": "https://www.call-a-mechanic.co.ke/hero-roadside.png",
+            "url": "%SITE_URL%/hero-roadside.png",
             "width": 1200,
             "height": 630
           },
           "contactPoint": [
             {
               "@type": "ContactPoint",
-              "telephone": "+254729219485",
+              "telephone": "%SITE_PHONE%",
               "contactType": "customer service",
               "contactOption": ["TollFree", "HearingImpairedSupported"],
               "availableLanguage": ["English", "Swahili"],
@@ -429,7 +441,7 @@
             },
             {
               "@type": "ContactPoint",
-              "telephone": "+254729219485",
+              "telephone": "%SITE_PHONE%",
               "contactType": "emergency",
               "availableLanguage": ["English", "Swahili"],
               "areaServed": "KE"
@@ -437,24 +449,24 @@
           ],
           "founder": {
             "@type": "Person",
-            "name": "Call A Mechanic Team"
+            "name": "%SITE_NAME% Team"
           },
           "foundingDate": "2023",
           "foundingLocation": "Nairobi, Kenya"
         },
         {
           "@type": "WebPage",
-          "@id": "https://www.call-a-mechanic.co.ke/#webpage",
-          "url": "https://www.call-a-mechanic.co.ke/",
-          "name": "Mechanic Near Me | 24/7 Mobile Mechanic Kenya | Call A Mechanic",
-          "description": "Need a mechanic near me? Call A Mechanic Kenya provides 24/7 mobile mechanics & roadside assistance in Nairobi, Mombasa, Kisumu. Fast 30-min response.",
-          "isPartOf": {"@id": "https://www.call-a-mechanic.co.ke/#website"},
-          "about": {"@id": "https://www.call-a-mechanic.co.ke/#business"},
+          "@id": "%SITE_URL%/#webpage",
+          "url": "%SITE_URL%/",
+          "name": "Mechanic Near Me | 24/7 Mobile Mechanic Kenya | %SITE_NAME%",
+          "description": "Need a mechanic near me? %SITE_NAME% Kenya provides 24/7 mobile mechanics & roadside assistance in Nairobi, Mombasa, Kisumu. Fast 30-min response.",
+          "isPartOf": {"@id": "%SITE_URL%/#website"},
+          "about": {"@id": "%SITE_URL%/#business"},
           "primaryImageOfPage": {
             "@type": "ImageObject",
-            "url": "https://www.call-a-mechanic.co.ke/hero-roadside.png"
+            "url": "%SITE_URL%/hero-roadside.png"
           },
-          "breadcrumb": {"@id": "https://www.call-a-mechanic.co.ke/#breadcrumb"},
+          "breadcrumb": {"@id": "%SITE_URL%/#breadcrumb"},
           "inLanguage": "en-KE",
           "speakable": {
             "@type": "SpeakableSpecification",
@@ -463,32 +475,32 @@
         },
         {
           "@type": "BreadcrumbList",
-          "@id": "https://www.call-a-mechanic.co.ke/#breadcrumb",
+          "@id": "%SITE_URL%/#breadcrumb",
           "itemListElement": [
             {
               "@type": "ListItem",
               "position": 1,
               "name": "Home",
-              "item": "https://www.call-a-mechanic.co.ke/"
+              "item": "%SITE_URL%/"
             },
             {
               "@type": "ListItem",
               "position": 2,
               "name": "Request a Mechanic",
-              "item": "https://www.call-a-mechanic.co.ke/request"
+              "item": "%SITE_URL%/request"
             }
           ]
         },
         {
           "@type": "FAQPage",
-          "@id": "https://www.call-a-mechanic.co.ke/#faq",
+          "@id": "%SITE_URL%/#faq",
           "mainEntity": [
             {
               "@type": "Question",
               "name": "How do I find a mechanic near me in Kenya?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Simply visit call-a-mechanic.co.ke or call +254729219485. Tell us your location and we'll dispatch a certified mobile mechanic to you within 30 minutes. We serve all areas in Kenya including Nairobi, Mombasa, Kisumu, and more."
+                "text": "Simply visit %SITE_HOST% or call %SITE_PHONE%. Tell us your location and we'll dispatch a certified mobile mechanic to you within 30 minutes. We serve all areas in Kenya including Nairobi, Mombasa, Kisumu, and more."
               }
             },
             {
@@ -544,7 +556,7 @@
               "name": "Is your service available 24/7?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Yes! We provide 24/7 emergency roadside assistance and mechanic services. Whether your car breaks down at midnight or early morning, we're here to help. Call +254729219485 anytime."
+                "text": "Yes! We provide 24/7 emergency roadside assistance and mechanic services. Whether your car breaks down at midnight or early morning, we're here to help. Call %SITE_PHONE% anytime."
               }
             },
             {
@@ -567,11 +579,11 @@
         },
         {
           "@type": "Service",
-          "@id": "https://www.call-a-mechanic.co.ke/#mechanic-near-me",
+          "@id": "%SITE_URL%/#mechanic-near-me",
           "name": "Mechanic Near Me - Mobile Auto Repair Kenya",
           "alternateName": ["Find Mechanic Near Me", "Mobile Mechanic Near Me", "Car Mechanic Near Me Kenya"],
           "description": "Looking for a mechanic near me? Our mobile mechanics come to your location in 30 minutes. 24/7 service across Kenya for all car repairs and maintenance.",
-          "provider": {"@id": "https://www.call-a-mechanic.co.ke/#business"},
+          "provider": {"@id": "%SITE_URL%/#business"},
           "serviceType": "Mobile Mechanic",
           "areaServed": {"@type": "Country", "name": "Kenya"},
           "hasOfferCatalog": {
@@ -587,8 +599,8 @@
           },
           "availableChannel": {
             "@type": "ServiceChannel",
-            "serviceUrl": "https://www.call-a-mechanic.co.ke/request",
-            "servicePhone": "+254729219485"
+            "serviceUrl": "%SITE_URL%/request",
+            "servicePhone": "%SITE_PHONE%"
           }
         }
       ]

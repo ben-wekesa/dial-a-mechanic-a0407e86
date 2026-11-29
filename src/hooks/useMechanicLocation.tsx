@@ -1,196 +1,193 @@
-import { useEffect, useState, useCallback } from "react";
+/**
+ * Live mechanic location.
+ *
+ * Mechanic side: ONE shared tracking state for the whole app, provided by
+ * <MechanicLocationProvider> (mounted once in App). Every page that calls
+ * useMechanicLocation() sees the same `isTracking`, and start/stop act on the
+ * same geolocation watch. The watch is cleared on stop, when the provider
+ * unmounts, and when the user signs out or changes.
+ *
+ * Client side: pass a requestId, or call subscribeToLocation(requestId), to
+ * follow the assigned mechanic's position in realtime.
+ *
+ *   const { isTracking, startTracking, stopTracking } = useMechanicLocation();
+ *   const { location } = useMechanicLocation(order.id);
+ */
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { useMyMechanic } from "@/hooks/useServiceRequests";
 import { Tables } from "@/integrations/supabase/types";
 
 type MechanicLocation = Tables<"mechanic_locations">;
 
-export function useMechanicLocation(requestId?: string) {
-  const { user, isMechanic } = useAuth();
+interface TrackingContextValue {
+  isTracking: boolean;
+  activeRequestId: string | null;
+  mechanicId: string | null;
+  startTracking: (requestId: string) => Promise<void>;
+  stopTracking: () => Promise<void>;
+}
+
+const TrackingContext = createContext<TrackingContextValue | undefined>(undefined);
+
+export function MechanicLocationProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const { mechanic, isLoading: mechanicLoading } = useMyMechanic();
   const { toast } = useToast();
-  const [location, setLocation] = useState<MechanicLocation | null>(null);
+  const watchIdRef = useRef<number | null>(null);
   const [isTracking, setIsTracking] = useState(false);
-  const [watchId, setWatchId] = useState<number | null>(null);
-  const [mechanicId, setMechanicId] = useState<string | null>(null);
+  const [activeRequestId, setActiveRequestId] = useState<string | null>(null);
+  const mechanicId = mechanic?.id ?? null;
 
-  // Get mechanic ID if user is a mechanic
-  useEffect(() => {
-    async function getMechanicId() {
-      if (!user || !isMechanic) return;
-
-      const { data } = await supabase
-        .from("mechanics")
-        .select("id")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (data) {
-        setMechanicId(data.id);
-      }
+  const clearWatch = useCallback(() => {
+    if (watchIdRef.current !== null && typeof navigator !== "undefined" && navigator.geolocation) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
     }
-    getMechanicId();
-  }, [user, isMechanic]);
-
-  // Subscribe to real-time location updates for clients (when requestId is provided)
-  useEffect(() => {
-    if (!requestId || isMechanic) return;
-
-    const channel = supabase
-      .channel(`mechanic-location-${requestId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "mechanic_locations",
-          filter: `request_id=eq.${requestId}`,
-        },
-        (payload) => {
-          if (payload.eventType === "INSERT" || payload.eventType === "UPDATE") {
-            setLocation(payload.new as MechanicLocation);
-          }
-        }
-      )
-      .subscribe();
-
-    // Fetch initial location
-    supabase
-      .from("mechanic_locations")
-      .select("*")
-      .eq("request_id", requestId)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data) setLocation(data);
-      });
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [requestId, isMechanic]);
-
-  // Subscribe to location updates for a specific request (called manually by client)
-  const subscribeToLocation = useCallback((reqId: string) => {
-    const channel = supabase
-      .channel(`mechanic-location-sub-${reqId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "mechanic_locations",
-          filter: `request_id=eq.${reqId}`,
-        },
-        (payload) => {
-          if (payload.eventType === "INSERT" || payload.eventType === "UPDATE") {
-            setLocation(payload.new as MechanicLocation);
-          }
-        }
-      )
-      .subscribe();
-
-    // Fetch initial location
-    supabase
-      .from("mechanic_locations")
-      .select("*")
-      .eq("request_id", reqId)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data) setLocation(data);
-      });
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    watchIdRef.current = null;
   }, []);
 
-  // Start tracking location (for mechanics)
-  const startTracking = useCallback(async (activeRequestId: string) => {
-    if (!mechanicId || !navigator.geolocation) {
-      toast({
-        title: "Error",
-        description: "Geolocation is not supported by your browser.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    const id = navigator.geolocation.watchPosition(
-      async (position) => {
-        const { latitude, longitude, heading, speed } = position.coords;
-
-        const { error } = await supabase.from("mechanic_locations").upsert(
-          {
-            mechanic_id: mechanicId,
-            request_id: activeRequestId,
-            latitude,
-            longitude,
-            heading: heading || null,
-            speed: speed || null,
-            is_tracking: true,
-            updated_at: new Date().toISOString(),
-          },
-          {
-            onConflict: "mechanic_id",
-          }
-        );
-
-        if (error) {
-          console.error("Error updating location:", error);
-        }
-      },
-      (error) => {
+  const startTracking = useCallback(
+    async (requestId: string) => {
+      if (!navigator.geolocation) {
         toast({
-          title: "Location Error",
-          description: error.message,
+          title: "Location unavailable",
+          description: "This browser cannot share your location.",
           variant: "destructive",
         });
-      },
-      {
-        enableHighAccuracy: true,
-        maximumAge: 5000,
-        timeout: 10000,
+        return;
       }
-    );
+      if (!mechanicId) {
+        toast({
+          title: "Mechanic profile not found",
+          description: mechanicLoading
+            ? "Your mechanic profile is still loading. Try again in a moment."
+            : "Your account has no mechanic profile yet. Ask an admin to set it up.",
+          variant: "destructive",
+        });
+        return;
+      }
 
-    setWatchId(id);
-    setIsTracking(true);
+      // Only one watch at a time.
+      clearWatch();
 
-    toast({
-      title: "Tracking Started",
-      description: "Your location is now being shared with the client.",
-    });
-  }, [mechanicId, toast]);
+      watchIdRef.current = navigator.geolocation.watchPosition(
+        async (position) => {
+          const { latitude, longitude, heading, speed } = position.coords;
+          const { error } = await supabase.from("mechanic_locations").upsert(
+            {
+              mechanic_id: mechanicId,
+              request_id: requestId,
+              latitude,
+              longitude,
+              heading: heading || null,
+              speed: speed || null,
+              is_tracking: true,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "mechanic_id" },
+          );
+          if (error) console.error("Error updating location:", error);
+        },
+        (error) => {
+          toast({ title: "Location error", description: error.message, variant: "destructive" });
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 },
+      );
 
-  // Stop tracking location
+      setActiveRequestId(requestId);
+      setIsTracking(true);
+      toast({ title: "Tracking started", description: "Your location is now shared with the client." });
+    },
+    [mechanicId, mechanicLoading, clearWatch, toast],
+  );
+
   const stopTracking = useCallback(async () => {
-    if (watchId !== null) {
-      navigator.geolocation.clearWatch(watchId);
-      setWatchId(null);
-    }
+    const wasTracking = watchIdRef.current !== null;
+    clearWatch();
+    setIsTracking(false);
+    setActiveRequestId(null);
 
     if (mechanicId) {
-      await supabase
-        .from("mechanic_locations")
-        .update({ is_tracking: false })
-        .eq("mechanic_id", mechanicId);
+      await supabase.from("mechanic_locations").update({ is_tracking: false }).eq("mechanic_id", mechanicId);
     }
+    if (wasTracking) {
+      toast({ title: "Tracking stopped", description: "Location sharing is off." });
+    }
+  }, [mechanicId, clearWatch, toast]);
 
-    setIsTracking(false);
+  // Stop the watch when the user signs out or a different user signs in.
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    return () => {
+      clearWatch();
+      setIsTracking(false);
+      setActiveRequestId(null);
+    };
+  }, [userId, clearWatch]);
 
-    toast({
-      title: "Tracking Stopped",
-      description: "Location sharing has been disabled.",
+  const value = useMemo(
+    () => ({ isTracking, activeRequestId, mechanicId, startTracking, stopTracking }),
+    [isTracking, activeRequestId, mechanicId, startTracking, stopTracking],
+  );
+
+  return <TrackingContext.Provider value={value}>{children}</TrackingContext.Provider>;
+}
+
+function subscribe(requestId: string, onLocation: (location: MechanicLocation) => void) {
+  const channel = supabase
+    .channel(`mechanic-location-${requestId}-${Math.random().toString(36).slice(2, 8)}`)
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "mechanic_locations", filter: `request_id=eq.${requestId}` },
+      (payload) => {
+        if (payload.eventType === "INSERT" || payload.eventType === "UPDATE") {
+          onLocation(payload.new as MechanicLocation);
+        }
+      },
+    )
+    .subscribe();
+
+  supabase
+    .from("mechanic_locations")
+    .select("*")
+    .eq("request_id", requestId)
+    .maybeSingle()
+    .then(({ data }) => {
+      if (data) onLocation(data);
     });
-  }, [watchId, mechanicId, toast]);
+
+  return () => {
+    supabase.removeChannel(channel);
+  };
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useMechanicLocation(requestId?: string) {
+  const tracking = useContext(TrackingContext);
+  if (!tracking) {
+    throw new Error("useMechanicLocation must be used within a MechanicLocationProvider");
+  }
+  const [location, setLocation] = useState<MechanicLocation | null>(null);
+
+  // Client view: follow the mechanic on a given request.
+  useEffect(() => {
+    if (!requestId) return;
+    return subscribe(requestId, setLocation);
+  }, [requestId]);
+
+  /** Manual subscription; returns an unsubscribe function. */
+  const subscribeToLocation = useCallback((reqId: string) => subscribe(reqId, setLocation), []);
 
   return {
     location,
     mechanicLocation: location, // Alias for backward compatibility
-    isTracking,
-    startTracking,
-    stopTracking,
-    mechanicId,
+    isTracking: tracking.isTracking,
+    activeRequestId: tracking.activeRequestId,
+    startTracking: tracking.startTracking,
+    stopTracking: tracking.stopTracking,
+    mechanicId: tracking.mechanicId,
     subscribeToLocation,
   };
 }

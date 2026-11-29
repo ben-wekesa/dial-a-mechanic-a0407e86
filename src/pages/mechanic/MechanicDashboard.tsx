@@ -17,7 +17,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useServiceRequests } from "@/hooks/useServiceRequests";
+import { useMechanicJobs, useUpdateRequest } from "@/hooks/useServiceRequests";
 import { useMechanicLocation } from "@/hooks/useMechanicLocation";
 import { useAuth } from "@/hooks/useAuth";
 import { LeafletMap } from "@/components/map/LeafletMap";
@@ -36,7 +36,8 @@ const serviceTypeLabels: Record<string, string> = {
 };
 
 export default function MechanicDashboard() {
-  const { requests, isLoading, updateRequest } = useServiceRequests();
+  const { requests, isLoading } = useMechanicJobs();
+  const updateRequest = useUpdateRequest();
   const { isTracking, startTracking, stopTracking } = useMechanicLocation();
   const [selectedRequest, setSelectedRequest] = useState<string | null>(null);
 
