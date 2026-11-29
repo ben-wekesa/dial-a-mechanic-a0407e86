@@ -19,7 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useServiceRequests } from "@/hooks/useServiceRequests";
+import { useAllRequests, useUpdateRequest } from "@/hooks/useServiceRequests";
 import { useMechanics } from "@/hooks/useMechanics";
 import { LeafletMap } from "@/components/map/LeafletMap";
 import { AdminLayout } from "@/components/layout/AdminLayout";
@@ -40,7 +40,8 @@ const serviceTypeLabels: Record<string, string> = {
 };
 
 export default function AdminDashboard() {
-  const { requests, isLoading: requestsLoading, updateRequest } = useServiceRequests();
+  const { requests, isLoading: requestsLoading } = useAllRequests();
+  const updateRequest = useUpdateRequest();
   const { mechanics, availableMechanics, assignMechanic } = useMechanics();
   const [expandedRequestId, setExpandedRequestId] = useState<string | null>(null);
   const [assignSelections, setAssignSelections] = useState<Record<string, string>>({});

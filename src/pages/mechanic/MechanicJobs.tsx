@@ -16,11 +16,10 @@ import { format } from "date-fns";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useServiceRequests } from "@/hooks/useServiceRequests";
+import { useMechanicJobs, useUpdateRequest } from "@/hooks/useServiceRequests";
 import { useMechanicLocation } from "@/hooks/useMechanicLocation";
 import { LeafletMap } from "@/components/map/LeafletMap";
 import { MechanicLayout } from "@/components/layout/MechanicLayout";
-import { notifyJobCompleted } from "@/services/notificationService";
 
 const statusConfig: Record<string, { variant: "pending" | "warning" | "inProgress" | "completed"; label: string }> = {
   assigned: { variant: "warning", label: "Assigned" },
@@ -35,7 +34,8 @@ const serviceTypeLabels: Record<string, string> = {
 };
 
 export default function MechanicJobs() {
-  const { requests, isLoading, updateRequest } = useServiceRequests();
+  const { requests, isLoading } = useMechanicJobs();
+  const updateRequest = useUpdateRequest();
   const { isTracking, startTracking, stopTracking, location: mechanicLocation } = useMechanicLocation();
   const [selectedRequest, setSelectedRequest] = useState<string | null>(null);
 
@@ -51,19 +51,12 @@ export default function MechanicJobs() {
   };
 
   const handleCompleteJob = async (requestId: string) => {
-    const completed = await updateRequest.mutateAsync({
+    await updateRequest.mutateAsync({
       id: requestId,
       updates: { status: "completed", completed_at: new Date().toISOString() },
     });
     stopTracking();
-    if (completed) {
-      notifyJobCompleted(
-        completed.client_id,
-        completed.mechanic_id || "",
-        completed.id,
-        completed.final_cost ?? undefined
-      );
-    }
+    // The database notifies the client and admins; no client-side insert.
   };
 
   // Get mechanic's current position for route display

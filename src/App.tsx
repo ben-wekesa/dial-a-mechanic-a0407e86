@@ -4,8 +4,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
-import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { ProtectedRoute, VisitorOnlyRoute } from "@/components/ProtectedRoute";
 import { PushNotificationPrompt } from "@/components/notifications/PushNotificationPrompt";
+import { ServiceRequestsRealtime } from "@/components/shared/ServiceRequestsRealtime";
+import { MechanicLocationProvider } from "@/hooks/useMechanicLocation";
 import { useSEO } from "@/hooks/useSEO";
 import Index from "./pages/Index";
 import RequestService from "./pages/RequestService";
@@ -26,90 +28,60 @@ import ClientSettings from "./pages/ClientSettings";
 
 const queryClient = new QueryClient();
 
-// SEO wrapper component that updates meta tags on route changes
+// Updates title/meta tags on route changes (marketing vs app pages).
 function SEOWrapper({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   useSEO(location.pathname);
   return <>{children}</>;
 }
 
+const admin = (page: React.ReactNode) => <ProtectedRoute requiredRole="admin">{page}</ProtectedRoute>;
+const mechanic = (page: React.ReactNode) => <ProtectedRoute requiredRole="mechanic">{page}</ProtectedRoute>;
+const client = (page: React.ReactNode) => <ProtectedRoute clientOnly>{page}</ProtectedRoute>;
+
+/*
+ * Role homes (src/lib/roles.ts): admin /admin, mechanic /mechanic, client /orders.
+ * Signed-in users on "/" go to their home; blocked users go to THEIR home.
+ */
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <BrowserRouter>
         <AuthProvider>
-          <SEOWrapper>
-            <Toaster />
-            <Sonner />
-            <PushNotificationPrompt />
-            <Routes>
-              <Route path="/" element={<Index />} />
-              <Route path="/request" element={<RequestService />} />
-              <Route path="/orders" element={<OrderStatus />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/settings" element={
-                <ProtectedRoute>
-                  <ClientSettings />
-                </ProtectedRoute>
-              } />
-              
-              {/* Admin Routes */}
-              <Route path="/admin" element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminDashboard />
-                </ProtectedRoute>
-              } />
-              <Route path="/admin/requests" element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminRequests />
-                </ProtectedRoute>
-              } />
-              <Route path="/admin/mechanics" element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminMechanics />
-                </ProtectedRoute>
-              } />
-              <Route path="/admin/users" element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminUsers />
-                </ProtectedRoute>
-              } />
-              <Route path="/admin/settings" element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminSettings />
-                </ProtectedRoute>
-              } />
-              <Route path="/admin/sms-logs" element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminSmsLogs />
-                </ProtectedRoute>
-              } />
-              
-              {/* Mechanic Routes */}
-              <Route path="/mechanic" element={
-                <ProtectedRoute requiredRole="mechanic">
-                  <MechanicDashboard />
-                </ProtectedRoute>
-              } />
-              <Route path="/mechanic/jobs" element={
-                <ProtectedRoute requiredRole="mechanic">
-                  <MechanicJobs />
-                </ProtectedRoute>
-              } />
-              <Route path="/mechanic/settings" element={
-                <ProtectedRoute requiredRole="mechanic">
-                  <MechanicSettings />
-                </ProtectedRoute>
-              } />
-              <Route path="/mechanic/history" element={
-                <ProtectedRoute requiredRole="mechanic">
-                  <MechanicHistory />
-                </ProtectedRoute>
-              } />
-              
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </SEOWrapper>
+          <MechanicLocationProvider>
+            <SEOWrapper>
+              <Toaster />
+              <Sonner />
+              <ServiceRequestsRealtime />
+              <PushNotificationPrompt />
+              <Routes>
+                {/* Visitors */}
+                <Route path="/" element={<VisitorOnlyRoute><Index /></VisitorOnlyRoute>} />
+                <Route path="/login" element={<Login />} />
+
+                {/* Clients (not admins or mechanics). Visitors may fill the request form; submitting asks them to log in. */}
+                <Route path="/request" element={<ProtectedRoute clientOnly allowVisitors><RequestService /></ProtectedRoute>} />
+                <Route path="/orders" element={client(<OrderStatus />)} />
+                <Route path="/settings" element={client(<ClientSettings />)} />
+
+                {/* Admin */}
+                <Route path="/admin" element={admin(<AdminDashboard />)} />
+                <Route path="/admin/requests" element={admin(<AdminRequests />)} />
+                <Route path="/admin/mechanics" element={admin(<AdminMechanics />)} />
+                <Route path="/admin/users" element={admin(<AdminUsers />)} />
+                <Route path="/admin/sms-logs" element={admin(<AdminSmsLogs />)} />
+                <Route path="/admin/settings" element={admin(<AdminSettings />)} />
+
+                {/* Mechanic */}
+                <Route path="/mechanic" element={mechanic(<MechanicDashboard />)} />
+                <Route path="/mechanic/jobs" element={mechanic(<MechanicJobs />)} />
+                <Route path="/mechanic/history" element={mechanic(<MechanicHistory />)} />
+                <Route path="/mechanic/settings" element={mechanic(<MechanicSettings />)} />
+
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </SEOWrapper>
+          </MechanicLocationProvider>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>

@@ -21,11 +21,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
+import { ClientLayout } from "@/components/layout/ClientLayout";
+import { PublicLayout } from "@/components/layout/PublicLayout";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-import { useServiceRequests } from "@/hooks/useServiceRequests";
+import { useCreateRequest } from "@/hooks/useServiceRequests";
 import type { Database } from "@/integrations/supabase/types";
 
 type ServiceType = Database["public"]["Enums"]["service_type"];
@@ -41,7 +41,7 @@ export default function RequestService() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user, profile, loading: authLoading } = useAuth();
-  const { createRequest } = useServiceRequests();
+  const createRequest = useCreateRequest();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [createdRequestId, setCreatedRequestId] = useState<string | null>(null);
@@ -164,6 +164,9 @@ export default function RequestService() {
     }
   };
 
+  // Signed-in clients get the app shell; visitors get the marketing frame.
+  const Layout = user ? ClientLayout : PublicLayout;
+
   if (authLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -174,9 +177,8 @@ export default function RequestService() {
 
   if (isSuccess) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <main className="pt-24 pb-16">
+      <Layout>
+        <div className="pb-16">
           <div className="container mx-auto px-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
@@ -203,16 +205,14 @@ export default function RequestService() {
               </div>
             </motion.div>
           </div>
-        </main>
-        <Footer />
-      </div>
+        </div>
+        </Layout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <main className="pt-24 pb-16">
+    <Layout>
+      <div className="pb-16">
         <div className="container mx-auto px-4">
           <div className="max-w-4xl mx-auto">
             <motion.div
@@ -493,8 +493,7 @@ export default function RequestService() {
             </form>
           </div>
         </div>
-      </main>
-      <Footer />
-    </div>
+      </div>
+      </Layout>
   );
 }

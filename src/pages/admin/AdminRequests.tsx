@@ -20,7 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useServiceRequests } from "@/hooks/useServiceRequests";
+import { useAllRequests, useUpdateRequest } from "@/hooks/useServiceRequests";
 import { useMechanics } from "@/hooks/useMechanics";
 import { AdminLayout } from "@/components/layout/AdminLayout";
 import { format } from "date-fns";
@@ -41,7 +41,8 @@ const serviceTypeLabels: Record<string, string> = {
 };
 
 export default function AdminRequests() {
-  const { requests, isLoading, updateRequest } = useServiceRequests();
+  const { requests, isLoading } = useAllRequests();
+  const updateRequest = useUpdateRequest();
   const { availableMechanics, assignMechanic } = useMechanics();
   const [selectedRequest, setSelectedRequest] = useState<string | null>(null);
   const [assigningMechanic, setAssigningMechanic] = useState<string>("");

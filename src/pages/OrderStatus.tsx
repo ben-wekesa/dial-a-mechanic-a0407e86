@@ -24,11 +24,10 @@ import { supabase as supabaseClient } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
+import { ClientLayout } from "@/components/layout/ClientLayout";
 import { LeafletMap } from "@/components/map/LeafletMap";
 import { useAuth } from "@/hooks/useAuth";
-import { useServiceRequests } from "@/hooks/useServiceRequests";
+import { useClientRequests } from "@/hooks/useServiceRequests";
 import { useMechanicLocation } from "@/hooks/useMechanicLocation";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -85,7 +84,7 @@ function getServiceTypeLabel(type: string): string {
 export default function OrderStatus() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const { requests, isLoading } = useServiceRequests();
+  const { requests, isLoading } = useClientRequests();
   const { toast } = useToast();
   const [selectedOrder, setSelectedOrder] = useState<ServiceRequest | null>(null);
   const [mechanicProfile, setMechanicProfile] = useState<{ full_name: string; phone: string } | null>(null);
@@ -212,9 +211,8 @@ export default function OrderStatus() {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <main className="pt-24 pb-16">
+      <ClientLayout>
+        <div>
           <div className="container mx-auto px-4">
             <div className="max-w-md mx-auto text-center">
               <AlertCircle className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
@@ -227,17 +225,15 @@ export default function OrderStatus() {
               </Button>
             </div>
           </div>
-        </main>
-        <Footer />
-      </div>
+        </div>
+        </ClientLayout>
     );
   }
 
   if (requests.length === 0) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <main className="pt-24 pb-16">
+      <ClientLayout>
+        <div>
           <div className="container mx-auto px-4">
             <div className="max-w-md mx-auto text-center">
               <Wrench className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
@@ -250,16 +246,14 @@ export default function OrderStatus() {
               </Button>
             </div>
           </div>
-        </main>
-        <Footer />
-      </div>
+        </div>
+        </ClientLayout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <main className="pt-24 pb-16">
+    <ClientLayout>
+      <div>
         <div className="container mx-auto px-4">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -601,8 +595,7 @@ export default function OrderStatus() {
             })}
           </motion.div>
         </div>
-      </main>
-      <Footer />
-    </div>
+      </div>
+      </ClientLayout>
   );
 }

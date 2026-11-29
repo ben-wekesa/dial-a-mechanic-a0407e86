@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useServiceRequests } from "@/hooks/useServiceRequests";
+import { useMechanicJobs } from "@/hooks/useServiceRequests";
 import { MechanicLayout } from "@/components/layout/MechanicLayout";
 import { format, subDays, subMonths, isAfter } from "date-fns";
 
@@ -33,7 +33,7 @@ const serviceTypeLabels: Record<string, string> = {
 type TimeFilter = "all" | "week" | "month" | "3months";
 
 export default function MechanicHistory() {
-  const { requests, isLoading } = useServiceRequests();
+  const { requests, isLoading } = useMechanicJobs();
   const [timeFilter, setTimeFilter] = useState<TimeFilter>("all");
 
   const completedRequests = requests?.filter((r) => r.status === "completed") || [];

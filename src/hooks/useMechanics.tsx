@@ -2,7 +2,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Tables } from "@/integrations/supabase/types";
-import { notifyMechanicAssigned } from "@/services/notificationService";
 
 type Mechanic = Tables<"mechanics">;
 
@@ -70,16 +69,14 @@ export function useMechanics() {
       if (error) throw error;
       return data;
     },
-    onSuccess: (data, variables) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["service-requests"] });
       queryClient.invalidateQueries({ queryKey: ["mechanics"] });
       toast({
         title: "Mechanic Assigned",
         description: "The mechanic has been assigned to this request.",
       });
-      const mechanic = mechanics?.find((m) => m.id === variables.mechanicId);
-      const mechanicName = mechanic?.profile?.full_name || "Your mechanic";
-      notifyMechanicAssigned(data.client_id, variables.mechanicId, data.id, mechanicName);
+      // The database notifies the client and the mechanic; no client-side insert.
     },
     onError: (error: Error) => {
       toast({
