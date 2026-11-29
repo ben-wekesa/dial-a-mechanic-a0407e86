@@ -20,8 +20,9 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Plus, X, Loader2 } from "lucide-react";
+import { Plus, Loader2 } from "lucide-react";
+import { SkillPicker } from "@/components/staff/SkillPicker";
+import { functionErrorMessage } from "@/components/admin/functionError";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
@@ -38,19 +39,6 @@ type FormValues = z.infer<typeof formSchema>;
 interface CreateMechanicDialogProps {
   children: React.ReactNode;
 }
-
-const SPECIALIZATION_OPTIONS = [
-  "Engine Repair",
-  "Electrical Systems",
-  "Brake Service",
-  "Transmission",
-  "Diagnostics",
-  "Oil Change",
-  "Tire Service",
-  "Battery Service",
-  "AC Repair",
-  "Jump Start",
-];
 
 export function CreateMechanicDialog({ children }: CreateMechanicDialogProps) {
   const [open, setOpen] = useState(false);
@@ -69,12 +57,6 @@ export function CreateMechanicDialog({ children }: CreateMechanicDialogProps) {
     },
   });
 
-  const toggleSpecialization = (spec: string) => {
-    setSpecializations((prev) =>
-      prev.includes(spec) ? prev.filter((s) => s !== spec) : [...prev, spec]
-    );
-  };
-
   const onSubmit = async (values: FormValues) => {
     setIsLoading(true);
     try {
@@ -88,23 +70,22 @@ export function CreateMechanicDialog({ children }: CreateMechanicDialogProps) {
         },
       });
 
-      if (error) throw error;
+      if (error) throw new Error(await functionErrorMessage(error, "Could not create the mechanic account."));
       if (data?.error) throw new Error(data.error);
 
       toast({
-        title: "Mechanic Created",
-        description: `Account created for ${values.fullName}. They can now log in with their credentials.`,
+        title: "Mechanic added",
+        description: `${values.fullName} can now log in with this email and password.`,
       });
 
       queryClient.invalidateQueries({ queryKey: ["mechanics"] });
       form.reset();
       setSpecializations([]);
       setOpen(false);
-    } catch (error: any) {
-      console.error("Create mechanic error:", error);
+    } catch (error) {
       toast({
-        title: "Error",
-        description: error.message || "Failed to create mechanic account",
+        title: "Could not add mechanic",
+        description: error instanceof Error ? error.message : "Could not create the mechanic account.",
         variant: "destructive",
       });
     } finally {
@@ -115,11 +96,11 @@ export function CreateMechanicDialog({ children }: CreateMechanicDialogProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Add New Mechanic</DialogTitle>
+          <DialogTitle>Add a mechanic</DialogTitle>
           <DialogDescription>
-            Create a new mechanic account. They will be able to log in with these credentials.
+            Creates a login for the mechanic. Share the email and password with them yourself.
           </DialogDescription>
         </DialogHeader>
 
@@ -130,9 +111,9 @@ export function CreateMechanicDialog({ children }: CreateMechanicDialogProps) {
               name="fullName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Full Name</FormLabel>
+                  <FormLabel>Full name</FormLabel>
                   <FormControl>
-                    <Input placeholder="John Doe" {...field} />
+                    <Input placeholder="Full name" autoComplete="off" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -146,7 +127,7 @@ export function CreateMechanicDialog({ children }: CreateMechanicDialogProps) {
                 <FormItem>
                   <FormLabel>Email</FormLabel>
                   <FormControl>
-                    <Input type="email" placeholder="mechanic@example.com" {...field} />
+                    <Input type="email" placeholder="name@example.com" autoComplete="off" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -160,7 +141,7 @@ export function CreateMechanicDialog({ children }: CreateMechanicDialogProps) {
                 <FormItem>
                   <FormLabel>Password</FormLabel>
                   <FormControl>
-                    <Input type="password" placeholder="••••••••" {...field} />
+                    <Input type="password" placeholder="At least 6 characters" autoComplete="new-password" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -172,9 +153,9 @@ export function CreateMechanicDialog({ children }: CreateMechanicDialogProps) {
               name="phone"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Phone (Optional)</FormLabel>
+                  <FormLabel>Phone (optional)</FormLabel>
                   <FormControl>
-                    <Input type="tel" placeholder="+254 700 000 000" {...field} />
+                    <Input type="tel" placeholder="07XX XXX XXX" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -182,23 +163,11 @@ export function CreateMechanicDialog({ children }: CreateMechanicDialogProps) {
             />
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">Specializations</label>
-              <div className="flex flex-wrap gap-2">
-                {SPECIALIZATION_OPTIONS.map((spec) => (
-                  <Badge
-                    key={spec}
-                    variant={specializations.includes(spec) ? "default" : "outline"}
-                    className="cursor-pointer transition-colors"
-                    onClick={() => toggleSpecialization(spec)}
-                  >
-                    {specializations.includes(spec) && <X className="w-3 h-3 mr-1" />}
-                    {spec}
-                  </Badge>
-                ))}
-              </div>
+              <p className="text-sm font-medium">Skills</p>
+              <SkillPicker value={specializations} onChange={setSpecializations} disabled={isLoading} />
             </div>
 
-            <div className="flex gap-3 pt-4">
+            <div className="flex flex-col-reverse gap-3 pt-4 sm:flex-row">
               <Button
                 type="button"
                 variant="outline"
@@ -210,13 +179,13 @@ export function CreateMechanicDialog({ children }: CreateMechanicDialogProps) {
               <Button type="submit" className="flex-1" disabled={isLoading}>
                 {isLoading ? (
                   <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Creating...
+                    <Loader2 className="animate-spin" aria-hidden />
+                    Adding
                   </>
                 ) : (
                   <>
-                    <Plus className="w-4 h-4 mr-2" />
-                    Create Mechanic
+                    <Plus aria-hidden />
+                    Add mechanic
                   </>
                 )}
               </Button>

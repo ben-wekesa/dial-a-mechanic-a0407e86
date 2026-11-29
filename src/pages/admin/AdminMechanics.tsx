@@ -1,289 +1,178 @@
-import { useState } from "react";
-import {
-  User,
-  Phone,
-  Mail,
-  Star,
-  Wrench,
-  MapPin,
-  Search,
-  Plus,
-  CheckCircle,
-  XCircle,
-} from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { useMemo, useState } from "react";
+import { Mail, Phone, Plus, Search, SearchX, Star, Users } from "lucide-react";
+import { AdminLayout } from "@/components/layout/AdminLayout";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { LoadingRows } from "@/components/shared/LoadingRows";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useMechanics } from "@/hooks/useMechanics";
-import { AdminLayout } from "@/components/layout/AdminLayout";
-import { LeafletMap } from "@/components/map/LeafletMap";
+import { StatTile } from "@/components/staff/StatTile";
+import { DotLabel } from "@/components/staff/DotLabel";
+import { PersonAvatar } from "@/components/staff/PersonAvatar";
 import { CreateMechanicDialog } from "@/components/admin/CreateMechanicDialog";
+import { useMechanics } from "@/hooks/useMechanics";
+import { useAllRequests } from "@/hooks/useServiceRequests";
+
+interface JobCounts {
+  active: number;
+  completed: number;
+}
 
 export default function AdminMechanics() {
-  const { mechanics, isLoading } = useMechanics();
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedMechanic, setSelectedMechanic] = useState<string | null>(null);
+  const { mechanics, isLoading, error } = useMechanics();
+  const { requests, isLoading: requestsLoading } = useAllRequests();
+  const [query, setQuery] = useState("");
 
-  const filteredMechanics = mechanics?.filter((mechanic) => {
-    const name = mechanic.profile?.full_name?.toLowerCase() || "";
-    const email = mechanic.profile?.email?.toLowerCase() || "";
-    const specs = mechanic.specializations?.join(" ").toLowerCase() || "";
-    const query = searchQuery.toLowerCase();
-    return name.includes(query) || email.includes(query) || specs.includes(query);
-  });
+  // Job counts from the requests themselves (not a stored counter).
+  const counts = useMemo(() => {
+    const map = new Map<string, JobCounts>();
+    for (const r of requests) {
+      if (!r.mechanic_id) continue;
+      const c = map.get(r.mechanic_id) ?? { active: 0, completed: 0 };
+      if (r.status === "assigned" || r.status === "in_progress") c.active += 1;
+      if (r.status === "completed") c.completed += 1;
+      map.set(r.mechanic_id, c);
+    }
+    return map;
+  }, [requests]);
 
-  const selectedMechanicData = mechanics?.find((m) => m.id === selectedMechanic);
+  const list = mechanics ?? [];
+  const q = query.trim().toLowerCase();
+  const filtered = list
+    .filter((m) =>
+      !q
+        ? true
+        : [m.profile?.full_name, m.profile?.email, m.profile?.phone, ...(m.specializations ?? [])]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase()
+            .includes(q),
+    )
+    .sort(
+      (a, b) =>
+        Number(!!b.is_available) - Number(!!a.is_available) ||
+        (a.profile?.full_name ?? "").localeCompare(b.profile?.full_name ?? ""),
+    );
 
-  const stats = {
-    total: mechanics?.length || 0,
-    available: mechanics?.filter((m) => m.is_available).length || 0,
-    busy: mechanics?.filter((m) => !m.is_available).length || 0,
-  };
+  const available = list.filter((m) => m.is_available).length;
+  const onJob = list.filter((m) => (counts.get(m.id)?.active ?? 0) > 0).length;
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold">Mechanics</h1>
-            <p className="text-muted-foreground">Manage and track all mechanics</p>
-          </div>
+      <PageHeader
+        title="Mechanics"
+        description="Who can take jobs right now."
+        actions={
           <CreateMechanicDialog>
             <Button>
-              <Plus className="w-4 h-4 mr-2" />
-              Add Mechanic
+              <Plus aria-hidden />
+              Add mechanic
             </Button>
           </CreateMechanicDialog>
-        </div>
+        }
+      />
 
-        {/* Stats */}
-        <div className="grid grid-cols-3 gap-4">
-          <Card variant="glass">
-            <CardContent className="p-4 text-center">
-              <p className="text-3xl font-bold">{stats.total}</p>
-              <p className="text-sm text-muted-foreground">Total Mechanics</p>
-            </CardContent>
-          </Card>
-          <Card variant="glass">
-            <CardContent className="p-4 text-center">
-              <p className="text-3xl font-bold text-success">{stats.available}</p>
-              <p className="text-sm text-muted-foreground">Available</p>
-            </CardContent>
-          </Card>
-          <Card variant="glass">
-            <CardContent className="p-4 text-center">
-              <p className="text-3xl font-bold text-warning">{stats.busy}</p>
-              <p className="text-sm text-muted-foreground">Busy</p>
-            </CardContent>
-          </Card>
-        </div>
+      <div className="grid grid-cols-3 gap-3">
+        <StatTile label="Mechanics" value={list.length} loading={isLoading} />
+        <StatTile label="Available" value={available} loading={isLoading} />
+        <StatTile label="On a job" value={onJob} loading={isLoading || requestsLoading} />
+      </div>
 
-        {/* Search */}
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Search by name, email, or specialization..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
+      <div className="relative mt-6">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        <Input
+          type="search"
+          aria-label="Search mechanics"
+          placeholder="Search name, phone, email or skill"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="pl-9"
+        />
+      </div>
+
+      <div className="mt-4">
+        {isLoading ? (
+          <LoadingRows rows={4} withAvatar />
+        ) : error ? (
+          <ErrorState title="Could not load mechanics" error={error} />
+        ) : list.length === 0 ? (
+          <EmptyState
+            icon={Users}
+            title="No mechanics yet"
+            description="Add a mechanic to start assigning jobs."
           />
-        </div>
-
-        <div className="grid lg:grid-cols-3 gap-6">
-          {/* Mechanics List */}
-          <div className="lg:col-span-2 space-y-4">
-            {isLoading ? (
-              <Card><CardContent className="p-8 text-center text-muted-foreground">Loading...</CardContent></Card>
-            ) : filteredMechanics?.length === 0 ? (
-              <Card><CardContent className="p-8 text-center text-muted-foreground">No mechanics found</CardContent></Card>
-            ) : (
-              <div className="grid sm:grid-cols-2 gap-4">
-                {filteredMechanics?.map((mechanic) => (
-                  <Card
-                    key={mechanic.id}
-                    variant={selectedMechanic === mechanic.id ? "elevated" : "default"}
-                    className={`cursor-pointer transition-all ${
-                      selectedMechanic === mechanic.id ? "border-primary/50 ring-1 ring-primary/20" : ""
-                    }`}
-                    onClick={() => setSelectedMechanic(mechanic.id)}
-                  >
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-4">
-                        <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                          {mechanic.profile?.avatar_url ? (
-                            <img
-                              src={mechanic.profile.avatar_url}
-                              alt={mechanic.profile.full_name}
-                              className="w-full h-full rounded-full object-cover"
-                            />
-                          ) : (
-                            <User className="w-7 h-7 text-primary" />
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <h3 className="font-semibold truncate">{mechanic.profile?.full_name || "Unknown"}</h3>
-                            {mechanic.is_available ? (
-                              <CheckCircle className="w-4 h-4 text-success flex-shrink-0" />
-                            ) : (
-                              <XCircle className="w-4 h-4 text-warning flex-shrink-0" />
-                            )}
-                          </div>
-                          <div className="flex items-center gap-3 text-sm text-muted-foreground mb-2">
-                            <span className="flex items-center gap-1">
-                              <Star className="w-4 h-4 text-primary fill-primary" />
-                              {mechanic.rating?.toFixed(1) || "N/A"}
-                            </span>
-                            <span>{mechanic.total_jobs || 0} jobs</span>
-                          </div>
-                          {mechanic.specializations && mechanic.specializations.length > 0 && (
-                            <div className="flex flex-wrap gap-1">
-                              {mechanic.specializations.slice(0, 2).map((spec) => (
-                                <Badge key={spec} variant="secondary" className="text-xs">
-                                  {spec}
-                                </Badge>
-                              ))}
-                              {mechanic.specializations.length > 2 && (
-                                <Badge variant="secondary" className="text-xs">
-                                  +{mechanic.specializations.length - 2}
-                                </Badge>
-                              )}
-                            </div>
-                          )}
-                        </div>
+        ) : filtered.length === 0 ? (
+          <EmptyState icon={SearchX} title="No mechanics match" description="Try another name or skill." />
+        ) : (
+          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+            {filtered.map((m) => {
+              const c = counts.get(m.id) ?? { active: 0, completed: 0 };
+              const rating = m.rating && m.rating > 0 ? m.rating.toFixed(1) : null;
+              return (
+                <li key={m.id} className="flex flex-col gap-3 p-4 md:flex-row md:items-center">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <PersonAvatar name={m.profile?.full_name} url={m.profile?.avatar_url} />
+                    <div className="min-w-0">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <span className="truncate font-semibold">{m.profile?.full_name || "Unnamed mechanic"}</span>
+                        <DotLabel tone={m.is_available ? "success" : "muted"}>
+                          {m.is_available ? "Available" : "Unavailable"}
+                        </DotLabel>
                       </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </div>
+                      <p className="mt-0.5 truncate text-sm text-muted-foreground">
+                        {m.specializations?.length ? m.specializations.join(", ") : "No skills listed"}
+                      </p>
+                    </div>
+                  </div>
 
-          {/* Selected Mechanic Details */}
-          <div className="space-y-4">
-            {selectedMechanicData ? (
-              <>
-                <Card variant="elevated">
-                  <CardHeader>
-                    <div className="flex items-center gap-4">
-                      <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-                        {selectedMechanicData.profile?.avatar_url ? (
-                          <img
-                            src={selectedMechanicData.profile.avatar_url}
-                            alt={selectedMechanicData.profile.full_name}
-                            className="w-full h-full rounded-full object-cover"
-                          />
+                  <dl className="grid grid-cols-3 gap-2 text-sm md:w-72 md:shrink-0">
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Active</dt>
+                      <dd className="font-semibold tabular-nums">{requestsLoading ? "-" : c.active}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Completed</dt>
+                      <dd className="font-semibold tabular-nums">{requestsLoading ? "-" : c.completed}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Rating</dt>
+                      <dd className="flex items-center gap-1 font-semibold tabular-nums">
+                        {rating ? (
+                          <>
+                            <Star className="h-3.5 w-3.5" aria-hidden />
+                            {rating}
+                          </>
                         ) : (
-                          <User className="w-8 h-8 text-primary" />
+                          <span className="font-normal text-muted-foreground">Not rated</span>
                         )}
-                      </div>
-                      <div>
-                        <CardTitle>{selectedMechanicData.profile?.full_name || "Unknown"}</CardTitle>
-                        <CardDescription>
-                          <Badge variant={selectedMechanicData.is_available ? "completed" : "warning"}>
-                            {selectedMechanicData.is_available ? "Available" : "Busy"}
-                          </Badge>
-                        </CardDescription>
-                      </div>
+                      </dd>
                     </div>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    {/* Stats */}
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="bg-secondary/50 p-3 rounded-lg text-center">
-                        <p className="text-2xl font-bold flex items-center justify-center gap-1">
-                          <Star className="w-5 h-5 text-primary fill-primary" />
-                          {selectedMechanicData.rating?.toFixed(1) || "N/A"}
-                        </p>
-                        <p className="text-xs text-muted-foreground">Rating</p>
-                      </div>
-                      <div className="bg-secondary/50 p-3 rounded-lg text-center">
-                        <p className="text-2xl font-bold">{selectedMechanicData.total_jobs || 0}</p>
-                        <p className="text-xs text-muted-foreground">Total Jobs</p>
-                      </div>
-                    </div>
+                  </dl>
 
-                    {/* Contact */}
-                    <div className="space-y-2">
-                      <h4 className="font-medium text-sm">Contact</h4>
-                      {selectedMechanicData.profile?.phone && (
-                        <a
-                          href={`tel:${selectedMechanicData.profile.phone}`}
-                          className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"
-                        >
-                          <Phone className="w-4 h-4" />
-                          {selectedMechanicData.profile.phone}
+                  <div className="flex gap-2 md:shrink-0">
+                    {m.profile?.phone && (
+                      <Button variant="outline" size="sm" className="flex-1 md:flex-none" asChild>
+                        <a href={`tel:${m.profile.phone}`} aria-label={`Call ${m.profile.full_name}`}>
+                          <Phone aria-hidden />
+                          Call
                         </a>
-                      )}
-                      {selectedMechanicData.profile?.email && (
-                        <a
-                          href={`mailto:${selectedMechanicData.profile.email}`}
-                          className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"
-                        >
-                          <Mail className="w-4 h-4" />
-                          {selectedMechanicData.profile.email}
-                        </a>
-                      )}
-                    </div>
-
-                    {/* Specializations */}
-                    {selectedMechanicData.specializations && selectedMechanicData.specializations.length > 0 && (
-                      <div className="space-y-2">
-                        <h4 className="font-medium text-sm">Specializations</h4>
-                        <div className="flex flex-wrap gap-2">
-                          {selectedMechanicData.specializations.map((spec) => (
-                            <Badge key={spec} variant="secondary">
-                              <Wrench className="w-3 h-3 mr-1" />
-                              {spec}
-                            </Badge>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Actions */}
-                    <div className="flex gap-2 pt-4 border-t border-border">
-                      {selectedMechanicData.profile?.phone && (
-                        <Button variant="outline" className="flex-1" asChild>
-                          <a href={`tel:${selectedMechanicData.profile.phone}`}>
-                            <Phone className="w-4 h-4 mr-2" />
-                            Call
-                          </a>
-                        </Button>
-                      )}
-                      <Button variant="outline" className="flex-1">
-                        <MapPin className="w-4 h-4 mr-2" />
-                        Locate
                       </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Mini Map */}
-                <Card variant="glass">
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm">Live Location</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <LeafletMap
-                      center={[-1.2921, 36.8219]}
-                      zoom={13}
-                      className="h-48 rounded-lg"
-                    />
-                  </CardContent>
-                </Card>
-              </>
-            ) : (
-              <Card variant="glass">
-                <CardContent className="p-8 text-center text-muted-foreground">
-                  <User className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                  <p>Select a mechanic to view details</p>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-        </div>
+                    )}
+                    {m.profile?.email && (
+                      <Button variant="outline" size="sm" className="flex-1 md:flex-none" asChild>
+                        <a href={`mailto:${m.profile.email}`} aria-label={`Email ${m.profile.full_name}`}>
+                          <Mail aria-hidden />
+                          Email
+                        </a>
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
     </AdminLayout>
   );

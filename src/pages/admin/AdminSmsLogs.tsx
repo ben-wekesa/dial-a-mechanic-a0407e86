@@ -1,202 +1,180 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { format } from "date-fns";
+import { Loader2, MessageSquareText, RefreshCw, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminLayout } from "@/components/layout/AdminLayout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { LoadingRows } from "@/components/shared/LoadingRows";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { toast } from "sonner";
-import { RefreshCw, Send, CheckCircle, XCircle, Clock } from "lucide-react";
-import { format } from "date-fns";
+import { Label } from "@/components/ui/label";
+import { Section } from "@/components/staff/Section";
+import { DotLabel } from "@/components/staff/DotLabel";
+import { functionErrorMessage } from "@/components/admin/functionError";
+import { useToast } from "@/hooks/use-toast";
+import { site } from "@/config/site";
+import type { Tables } from "@/integrations/supabase/types";
 
-interface SmsLog {
-  id: string;
-  created_at: string;
-  recipient: string;
-  message_preview: string;
-  movesms_status_code: number | null;
-  movesms_response_body: string | null;
-  attempt_label: string;
-  success: boolean;
-  error_message: string | null;
-  request_id: string | null;
-}
+type SmsLog = Tables<"sms_delivery_logs">;
+const LOG_LIMIT = 100;
 
-const AdminSmsLogs = () => {
-  const [testPhone, setTestPhone] = useState("");
-  const [testMessage, setTestMessage] = useState("Test SMS from Dial A Mechanic");
-  const [isSending, setIsSending] = useState(false);
+export default function AdminSmsLogs() {
+  const { toast } = useToast();
+  const [phone, setPhone] = useState("");
+  const [message, setMessage] = useState(`Test SMS from ${site.name}`);
+  const [sending, setSending] = useState(false);
 
-  const { data: logs, isLoading, refetch } = useQuery({
+  const { data: logs = [], isLoading, isFetching, error, refetch } = useQuery({
     queryKey: ["sms-logs"],
-    queryFn: async () => {
+    queryFn: async (): Promise<SmsLog[]> => {
       const { data, error } = await supabase
         .from("sms_delivery_logs")
         .select("*")
         .order("created_at", { ascending: false })
-        .limit(100);
-
+        .limit(LOG_LIMIT);
       if (error) throw error;
-      return data as SmsLog[];
+      return data;
     },
   });
 
-  const sendTestSms = async () => {
-    if (!testPhone) {
-      toast.error("Please enter a phone number");
+  const sendTest = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!phone.trim()) {
+      toast({ title: "Enter a phone number", variant: "destructive" });
       return;
     }
-
-    setIsSending(true);
+    if (!message.trim()) {
+      toast({ title: "Enter a message", variant: "destructive" });
+      return;
+    }
+    setSending(true);
     try {
       const { data, error } = await supabase.functions.invoke("send-sms", {
-        body: { to: testPhone, message: testMessage },
+        body: { to: phone.trim(), message: message.trim() },
       });
-
-      if (error) throw error;
-
+      if (error) throw new Error(await functionErrorMessage(error, "The SMS could not be sent."));
       if (data?.success) {
-        toast.success(`Test SMS sent successfully (attempt ${data.attempt})`);
+        toast({ title: "Test SMS sent", description: `Delivered on attempt ${data.attempt}.` });
       } else {
-        toast.error(`SMS failed: ${data?.error || "Unknown error"}`);
+        toast({ title: "SMS failed", description: data?.error || "All delivery attempts failed.", variant: "destructive" });
       }
-
-      // Refresh logs after sending
-      setTimeout(() => refetch(), 1000);
-    } catch (err: any) {
-      toast.error(`Failed to send test SMS: ${err.message}`);
+      window.setTimeout(() => refetch(), 1000);
+    } catch (err) {
+      toast({
+        title: "SMS failed",
+        description: err instanceof Error ? err.message : "The SMS could not be sent.",
+        variant: "destructive",
+      });
     } finally {
-      setIsSending(false);
+      setSending(false);
     }
-  };
-
-  const getAttemptBadgeVariant = (label: string) => {
-    if (label.startsWith("A_")) return "default";
-    if (label.startsWith("B_")) return "secondary";
-    if (label.startsWith("C_")) return "outline";
-    return "destructive";
   };
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold">SMS Delivery Logs</h1>
-            <p className="text-muted-foreground">
-              Monitor SMS delivery attempts and troubleshoot issues
-            </p>
-          </div>
-          <Button onClick={() => refetch()} variant="outline" size="sm">
-            <RefreshCw className="h-4 w-4 mr-2" />
+      <PageHeader
+        title="SMS logs"
+        description={`The last ${LOG_LIMIT} delivery attempts.`}
+        actions={
+          <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
+            <RefreshCw className={isFetching ? "animate-spin" : undefined} aria-hidden />
             Refresh
           </Button>
-        </div>
+        }
+      />
 
-        {/* Test SMS Section */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Send Test SMS</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex gap-4 items-end">
-              <div className="flex-1">
-                <label className="text-sm font-medium mb-1 block">Phone Number</label>
-                <Input
-                  placeholder="e.g., 0729219485 or +254729219485"
-                  value={testPhone}
-                  onChange={(e) => setTestPhone(e.target.value)}
-                />
-              </div>
-              <div className="flex-1">
-                <label className="text-sm font-medium mb-1 block">Message</label>
-                <Input
-                  placeholder="Test message"
-                  value={testMessage}
-                  onChange={(e) => setTestMessage(e.target.value)}
-                />
-              </div>
-              <Button onClick={sendTestSms} disabled={isSending}>
-                <Send className="h-4 w-4 mr-2" />
-                {isSending ? "Sending..." : "Send Test"}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+      <Section title="Send a test SMS" description="Sends a real SMS and adds it to the log." card>
+        <form onSubmit={sendTest} className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] md:items-end">
+          <div className="space-y-1.5">
+            <Label htmlFor="sms-phone">Phone number</Label>
+            <Input
+              id="sms-phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="off"
+              placeholder="07XX XXX XXX"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="sms-message">Message</Label>
+            <Input id="sms-message" maxLength={160} value={message} onChange={(e) => setMessage(e.target.value)} />
+          </div>
+          <Button type="submit" disabled={sending}>
+            {sending ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
+            {sending ? "Sending" : "Send test"}
+          </Button>
+        </form>
+      </Section>
 
-        {/* Logs Table */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Recent Delivery Attempts</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <Clock className="h-6 w-6 animate-spin text-muted-foreground" />
-              </div>
-            ) : logs?.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                No SMS logs yet. Send a test SMS or create a service request to see logs.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left py-3 px-2">Time</th>
-                      <th className="text-left py-3 px-2">Recipient</th>
-                      <th className="text-left py-3 px-2">Message</th>
-                      <th className="text-left py-3 px-2">Attempt</th>
-                      <th className="text-left py-3 px-2">Status</th>
-                      <th className="text-left py-3 px-2">Response</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {logs?.map((log) => (
-                      <tr key={log.id} className="border-b hover:bg-muted/50">
-                        <td className="py-3 px-2 whitespace-nowrap">
-                          {format(new Date(log.created_at), "MMM d, HH:mm:ss")}
-                        </td>
-                        <td className="py-3 px-2 font-mono text-xs">
-                          {log.recipient}
-                        </td>
-                        <td className="py-3 px-2 max-w-[200px] truncate" title={log.message_preview}>
-                          {log.message_preview}
-                        </td>
-                        <td className="py-3 px-2">
-                          <Badge variant={getAttemptBadgeVariant(log.attempt_label)}>
-                            {log.attempt_label}
-                          </Badge>
-                        </td>
-                        <td className="py-3 px-2">
-                          {log.success ? (
-                            <div className="flex items-center gap-1 text-green-600">
-                              <CheckCircle className="h-4 w-4" />
-                              <span>Success</span>
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-1 text-destructive">
-                              <XCircle className="h-4 w-4" />
-                              <span>{log.movesms_status_code || "Error"}</span>
-                            </div>
-                          )}
-                        </td>
-                        <td className="py-3 px-2 max-w-[200px] truncate text-muted-foreground" 
-                            title={log.movesms_response_body || log.error_message || ""}>
-                          {log.movesms_response_body || log.error_message || "-"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      <h2 className="mb-3 mt-8 font-semibold">Delivery attempts</h2>
+      {isLoading ? (
+        <LoadingRows rows={6} />
+      ) : error ? (
+        <ErrorState title="Could not load SMS logs" error={error} onRetry={() => refetch()} />
+      ) : logs.length === 0 ? (
+        <EmptyState
+          icon={MessageSquareText}
+          title="No SMS sent yet"
+          description="Texts for new requests and status changes, and test SMS, show up here."
+        />
+      ) : (
+        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+          <li className="hidden grid-cols-[8rem_9rem_minmax(0,1fr)_5rem_7rem] gap-4 px-4 py-2 text-xs font-medium text-muted-foreground lg:grid">
+            <span>Time</span>
+            <span>To</span>
+            <span>Message</span>
+            <span>Attempt</span>
+            <span>Result</span>
+          </li>
+          {logs.map((log) => {
+            const detail = log.error_message || log.movesms_response_body || "";
+            return (
+              <li
+                key={log.id}
+                className="grid gap-1 px-4 py-3 text-sm lg:grid-cols-[8rem_9rem_minmax(0,1fr)_5rem_7rem] lg:items-center lg:gap-4"
+              >
+                <div className="flex items-center justify-between gap-2 lg:contents">
+                  <span className="text-muted-foreground tabular-nums">{format(new Date(log.created_at), "d MMM, HH:mm:ss")}</span>
+                  <span className="lg:hidden">
+                    <SmsResult log={log} />
+                  </span>
+                </div>
+                <span className="truncate font-mono text-xs">{log.recipient}</span>
+                <div className="min-w-0">
+                  <p className="break-words lg:truncate" title={log.message_preview}>
+                    {log.message_preview}
+                  </p>
+                  {!log.success && detail && (
+                    <p className="mt-0.5 break-words text-xs text-muted-foreground lg:truncate" title={detail}>
+                      {detail}
+                    </p>
+                  )}
+                </div>
+                <span className="font-mono text-xs text-muted-foreground">
+                  <span className="lg:hidden">Attempt </span>
+                  {log.attempt_label}
+                </span>
+                <span className="hidden lg:block">
+                  <SmsResult log={log} />
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </AdminLayout>
   );
-};
+}
 
-export default AdminSmsLogs;
+function SmsResult({ log }: { log: SmsLog }) {
+  return log.success ? (
+    <DotLabel tone="success">Sent</DotLabel>
+  ) : (
+    <DotLabel tone="destructive">{log.movesms_status_code ? `Failed ${log.movesms_status_code}` : "Failed"}</DotLabel>
+  );
+}
