@@ -86,7 +86,7 @@ export default function AdminRequests() {
           active={status === "pending" && payment === "all"}
         />
         <StatTile
-          label="Approved, no mechanic"
+          label="Need a mechanic"
           value={requests.filter((r) => r.status === "approved").length}
           loading={isLoading}
           onClick={() => quick("approved")}

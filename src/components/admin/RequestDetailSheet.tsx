@@ -45,7 +45,11 @@ export function RequestDetailSheet({ request, mechanics, mechanicsLoading, onOpe
   const actions = useRequestActions();
   return (
     <Sheet open={!!request} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full max-w-full overflow-y-auto p-0 sm:max-w-lg">
+      <SheetContent
+        side="right"
+        className="w-full max-w-full overflow-y-auto p-0 sm:max-w-lg"
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
         {request && (
           <RequestDetail
             key={request.id}

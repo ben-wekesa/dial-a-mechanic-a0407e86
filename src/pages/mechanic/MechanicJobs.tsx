@@ -40,7 +40,7 @@ export default function MechanicJobs() {
           description="New jobs show up here as soon as an admin assigns them to you."
         />
       ) : (
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid items-start gap-4 xl:grid-cols-2">
           {ordered.map((job) => (
             <JobCard key={job.id} job={job} highlight={job.id === current?.id} />
           ))}

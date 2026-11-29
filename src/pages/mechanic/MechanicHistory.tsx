@@ -58,8 +58,8 @@ export default function MechanicHistory() {
         <NoMechanicRow />
       ) : (
         <>
-          <div className="grid grid-cols-3 gap-3">
-            <StatTile label="Completed" value={totals.completed} />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <StatTile label="Completed" value={totals.completed} className="col-span-2 sm:col-span-1" />
             <StatTile label="Billed" value={formatKES(totals.billed)} hint="Completed jobs" />
             <StatTile label="Paid" value={formatKES(totals.paid)} hint="Confirmed by admin" />
           </div>

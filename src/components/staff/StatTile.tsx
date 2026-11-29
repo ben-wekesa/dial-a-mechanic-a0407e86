@@ -23,13 +23,13 @@ interface StatTileProps {
 export function StatTile({ label, value, hint, loading, onClick, active, className }: StatTileProps) {
   const body = (
     <>
-      <span className="block truncate text-xs font-medium text-muted-foreground">{label}</span>
+      <span className="block text-xs font-medium text-muted-foreground">{label}</span>
       {loading ? (
         <Skeleton className="mt-2 h-7 w-16" />
       ) : (
-        <span className="mt-1 block truncate text-2xl font-bold tabular-nums tracking-tight">{value}</span>
+        <span className="mt-1 block break-words text-xl font-bold tabular-nums tracking-tight sm:text-2xl">{value}</span>
       )}
-      {hint && <span className="mt-1 block truncate text-xs text-muted-foreground">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-muted-foreground">{hint}</span>}
     </>
   );
   const base = cn(
