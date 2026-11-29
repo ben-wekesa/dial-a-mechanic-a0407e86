@@ -51,16 +51,14 @@ const Index = () => {
         aria-labelledby="hero-heading"
         className="dark relative overflow-hidden border-b border-border bg-background text-foreground"
       >
-        <picture aria-hidden>
-          <source media="(max-width: 768px)" srcSet="/hero-roadside-mobile.jpg" />
-          <img
-            src="/hero-roadside.jpg"
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover object-bottom lg:object-center"
-            loading="eager"
-            fetchPriority="high"
-          />
-        </picture>
+        <img
+          src="/images/hero-nairobi.jpg"
+          alt=""
+          aria-hidden
+          className="absolute inset-0 h-full w-full object-cover object-[68%_center] lg:object-center"
+          loading="eager"
+          fetchPriority="high"
+        />
         <div className="absolute inset-0 bg-background/55 lg:bg-background/35" aria-hidden />
         <div className="relative container mx-auto px-4 py-20 sm:py-24 lg:py-32">
           <div className="max-w-3xl">
