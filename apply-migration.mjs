@@ -2,18 +2,18 @@
  * Run this ONCE to add the payment columns to your Supabase database.
  *
  * Steps:
- *  1. Go to https://supabase.com/dashboard/project/sdfumpsargwujxlsqltu/settings/api
+ *  1. Go to https://supabase.com/dashboard/project/iqbirlcabsutqljdromq/settings/api
  *  2. Copy the "service_role" key (under "Project API keys")
  *  3. Run:  node apply-migration.mjs YOUR_SERVICE_ROLE_KEY
  */
 
 const SERVICE_ROLE_KEY = process.argv[2];
-const SUPABASE_URL = "https://sdfumpsargwujxlsqltu.supabase.co";
+const SUPABASE_URL = "https://iqbirlcabsutqljdromq.supabase.co";
 
 if (!SERVICE_ROLE_KEY) {
   console.error("Usage: node apply-migration.mjs <service_role_key>");
   console.error("\nGet your service role key from:");
-  console.error("  https://supabase.com/dashboard/project/sdfumpsargwujxlsqltu/settings/api");
+  console.error("  https://supabase.com/dashboard/project/iqbirlcabsutqljdromq/settings/api");
   process.exit(1);
 }
 
@@ -60,7 +60,7 @@ const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/`, {
 
 // Use the Postgres endpoint directly via the Management API
 const mgmtRes = await fetch(
-  `https://api.supabase.com/v1/projects/sdfumpsargwujxlsqltu/database/query`,
+  `https://api.supabase.com/v1/projects/iqbirlcabsutqljdromq/database/query`,
   {
     method: "POST",
     headers: {
@@ -88,7 +88,7 @@ if (mgmtRes.ok) {
   const text = await mgmtRes.text();
   console.log("\nNote: Auto-apply failed (Management API requires a Supabase personal access token).");
   console.log("Please apply the migration manually — it only takes 30 seconds:");
-  console.log("\n  1. Open: https://supabase.com/dashboard/project/sdfumpsargwujxlsqltu/sql/new");
+  console.log("\n  1. Open: https://supabase.com/dashboard/project/iqbirlcabsutqljdromq/sql/new");
   console.log("  2. Paste and run this SQL:\n");
   console.log("─".repeat(60));
   console.log(`DO $$

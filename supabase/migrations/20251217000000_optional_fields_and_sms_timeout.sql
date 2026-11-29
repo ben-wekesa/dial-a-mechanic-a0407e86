@@ -22,7 +22,7 @@ BEGIN
   ELSIF NEW.status = 'approved' THEN
     message_text := 'Good news! Your request has been approved. We are assigning a mechanic now. Order ID: ' || NEW.id;
   ELSIF NEW.status = 'assigned' THEN
-    message_text := 'A mechanic has been assigned to your request. We\'ll share their location when en route. Order ID: ' || NEW.id;
+    message_text := 'A mechanic has been assigned to your request. We''ll share their location when en route. Order ID: ' || NEW.id;
   ELSIF NEW.status = 'in_progress' THEN
     message_text := 'Your mechanic is on the way! Track progress in the app. Order ID: ' || NEW.id;
   ELSIF NEW.status = 'completed' THEN
@@ -35,9 +35,9 @@ BEGIN
 
   PERFORM
     net.http_post(
-      url := current_setting(''supabase.edge_function_url'', true) || ''/send-sms'',
-      headers := jsonb_build_object(''Content-Type'', ''application/json''),
-      body := jsonb_build_object(''to'', NEW.client_phone, ''message'', message_text),
+      url := current_setting('supabase.edge_function_url', true) || '/send-sms',
+      headers := jsonb_build_object('Content-Type', 'application/json'),
+      body := jsonb_build_object('to', NEW.client_phone, 'message', message_text),
       timeout_milliseconds := 45000
     );
 

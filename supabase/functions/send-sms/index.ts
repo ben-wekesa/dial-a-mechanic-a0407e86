@@ -137,6 +137,29 @@ const handler = async (req: Request): Promise<Response> => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  // Only the database triggers (shared secret) or a signed-in admin may send SMS.
+  const hookSecret = Deno.env.get("SMS_WEBHOOK_SECRET") ?? "";
+  const sentSecret = req.headers.get("x-webhook-secret") ?? "";
+  let allowed = hookSecret.length > 0 && sentSecret === hookSecret;
+  if (!allowed) {
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+    if (token) {
+      const { data: { user } } = await supabase.auth.getUser(token);
+      if (user) {
+        const { data: role } = await supabase
+          .from("user_roles").select("role")
+          .eq("user_id", user.id).eq("role", "admin").maybeSingle();
+        allowed = !!role;
+      }
+    }
+  }
+  if (!allowed) {
+    return new Response(
+      JSON.stringify({ error: "Unauthorized" }),
+      { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } }
+    );
+  }
+
   try {
     const { to, message, request_id }: SMSRequest = await req.json();
 

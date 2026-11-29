@@ -10,7 +10,7 @@ DECLARE
   service_role_key TEXT;
 BEGIN
   -- Construct the edge function URL
-  edge_function_url := 'https://sdfumpsargwujxlsqltu.supabase.co/functions/v1/dispatch-push';
+  edge_function_url := 'https://iqbirlcabsutqljdromq.supabase.co/functions/v1/dispatch-push';
   
   -- Get service role key from vault or use a webhook secret approach
   -- For now, we'll call without auth and let the function handle public calls

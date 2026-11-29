@@ -4,8 +4,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
 
 // VAPID public key - must match the one configured in backend secrets
-// This is the standard web-push demo key; replace with your own if you generated new keys
-const VAPID_PUBLIC_KEY: string = import.meta.env.VITE_PUSH_VAPID_PUBLIC_KEY ?? 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U';
+// Set VITE_PUSH_VAPID_PUBLIC_KEY in .env (must match PUSH_VAPID_PUBLIC_KEY in Supabase secrets)
+const VAPID_PUBLIC_KEY: string = import.meta.env.VITE_PUSH_VAPID_PUBLIC_KEY ?? '';
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);

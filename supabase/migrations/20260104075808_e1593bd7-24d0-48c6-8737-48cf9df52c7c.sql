@@ -31,7 +31,7 @@ DECLARE
   admin_record RECORD;
 BEGIN
   -- Construct the edge function URL
-  edge_function_url := 'https://sdfumpsargwujxlsqltu.supabase.co/functions/v1/send-sms';
+  edge_function_url := 'https://iqbirlcabsutqljdromq.supabase.co/functions/v1/send-sms';
   
   -- Extract first name from client_name
   client_first_name := split_part(NEW.client_name, ' ', 1);

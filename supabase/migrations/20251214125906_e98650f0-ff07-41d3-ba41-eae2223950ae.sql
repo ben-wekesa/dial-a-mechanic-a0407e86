@@ -9,7 +9,7 @@ DECLARE
   edge_function_url TEXT;
 BEGIN
   -- Construct the edge function URL
-  edge_function_url := 'https://sdfumpsargwujxlsqltu.supabase.co/functions/v1/dispatch-push';
+  edge_function_url := 'https://iqbirlcabsutqljdromq.supabase.co/functions/v1/dispatch-push';
   
   -- Use pg_net http_post from net schema
   PERFORM net.http_post(
