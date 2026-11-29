@@ -23,7 +23,7 @@ export function OrderProgress({ status }: { status: RequestStatus }) {
             className="flex min-w-0 items-center gap-3 sm:flex-col sm:items-start sm:gap-2"
             aria-current={isCurrent ? "step" : undefined}
           >
-            <div className="flex w-full items-center gap-2 sm:w-full">
+            <div className="flex items-center gap-2 sm:w-full">
               <span
                 className={cn(
                   "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold tabular-nums",
