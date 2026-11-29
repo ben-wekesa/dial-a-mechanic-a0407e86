@@ -1,10 +1,25 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+/**
+ * Auth state for the whole app.
+ *
+ * `loading` stays true until the session is known AND, for a signed-in user,
+ * their profile and roles have been fetched. Guards and the Login redirect
+ * rely on that, so they never act on a half-loaded user.
+ *
+ * Role checks always look at ALL roles (a user can be admin and mechanic):
+ *   isAdmin    = hasRole("admin")
+ *   isMechanic = hasRole("mechanic")
+ *   isClient   = neither admin nor mechanic
+ *   home       = getRoleHome(roles)
+ */
+import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
+import { site } from "@/config/site";
+import { getRoleHome, isClientRoles, type AppRole } from "@/lib/roles";
 
-type AppRole = "admin" | "mechanic" | "client";
+export { getRoleHome } from "@/lib/roles";
+export type { AppRole } from "@/lib/roles";
 
 interface Profile {
   id: string;
@@ -18,6 +33,7 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   profile: Profile | null;
+  /** Primary role from get_user_role (kept for older code; prefer hasRole). */
   role: AppRole | null;
   roles: AppRole[];
   loading: boolean;
@@ -30,6 +46,8 @@ interface AuthContextType {
   isMechanic: boolean;
   isClient: boolean;
   hasRole: (role: AppRole) => boolean;
+  /** Home path for the signed-in user's roles ("/admin", "/mechanic" or "/orders"). */
+  home: string;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -40,73 +58,69 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
   const [roles, setRoles] = useState<AppRole[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [sessionReady, setSessionReady] = useState(false);
+  /** User id whose profile + roles are loaded into state. */
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  /** User id currently being loaded; guards against stale responses. */
+  const loadingFor = useRef<string | null>(null);
   const { toast } = useToast();
 
-  const fetchProfile = async (userId: string) => {
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", userId)
-      .single();
+  const fetchProfile = useCallback(async (userId: string) => {
+    const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).single();
+    if (loadingFor.current !== userId) return;
+    if (!error && data) setProfile(data);
+  }, []);
 
-    if (!error && data) {
-      setProfile(data);
-    }
-  };
+  const fetchRoles = useCallback(async (userId: string) => {
+    const [primary, all] = await Promise.all([
+      supabase.rpc("get_user_role", { _user_id: userId }),
+      supabase.rpc("get_user_roles", { _user_id: userId }),
+    ]);
+    if (loadingFor.current !== userId) return;
+    setRole(!primary.error && primary.data ? (primary.data as AppRole) : "client");
+    setRoles(!all.error && all.data ? (all.data as AppRole[]) : ["client"]);
+  }, []);
 
-  const fetchRole = async (userId: string) => {
-    // Fetch primary role
-    const { data, error } = await supabase.rpc("get_user_role", { _user_id: userId });
-    if (!error && data) {
-      setRole(data as AppRole);
-    } else {
-      setRole("client");
-    }
-    
-    // Fetch all roles
-    const { data: allRoles, error: rolesError } = await supabase.rpc("get_user_roles", { _user_id: userId });
-    if (!rolesError && allRoles) {
-      setRoles(allRoles as AppRole[]);
-    } else {
-      setRoles(["client"]);
-    }
-  };
+  const loadUser = useCallback(
+    async (userId: string) => {
+      loadingFor.current = userId;
+      await Promise.all([fetchProfile(userId), fetchRoles(userId)]);
+      if (loadingFor.current === userId) setLoadedFor(userId);
+    },
+    [fetchProfile, fetchRoles],
+  );
+
+  const applySession = useCallback(
+    (next: Session | null) => {
+      setSession(next);
+      setUser(next?.user ?? null);
+      setSessionReady(true);
+      const nextId = next?.user?.id ?? null;
+      if (nextId) {
+        // Token refreshes fire for the same user; only load once per user.
+        if (loadingFor.current !== nextId) {
+          // Defer: never await Supabase calls inside onAuthStateChange.
+          setTimeout(() => loadUser(nextId), 0);
+          loadingFor.current = nextId;
+        }
+      } else {
+        loadingFor.current = null;
+        setLoadedFor(null);
+        setProfile(null);
+        setRole(null);
+        setRoles([]);
+      }
+    },
+    [loadUser],
+  );
 
   useEffect(() => {
-    // Set up auth state listener
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-
-        if (session?.user) {
-          // Use setTimeout to avoid blocking the auth state change
-          setTimeout(() => {
-            fetchProfile(session.user.id);
-            fetchRole(session.user.id);
-          }, 0);
-        } else {
-          setProfile(null);
-          setRole(null);
-        }
-        setLoading(false);
-      }
-    );
-
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        fetchProfile(session.user.id);
-        fetchRole(session.user.id);
-      }
-      setLoading(false);
-    });
-
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, next) => applySession(next));
+    supabase.auth.getSession().then(({ data: { session: initial } }) => applySession(initial));
     return () => subscription.unsubscribe();
-  }, []);
+  }, [applySession]);
 
   const signUp = async (email: string, password: string, fullName: string, phone?: string) => {
     const { error } = await supabase.auth.signUp({
@@ -123,53 +137,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error;
 
     toast({
-      title: "Account created successfully!",
-      description: "Welcome to Call A Mechanic.",
+      title: "Account created",
+      description: `Welcome to ${site.name}.`,
     });
   };
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
 
     toast({
-      title: "Welcome back!",
-      description: "You have successfully logged in.",
+      title: "Welcome back",
+      description: "You are signed in.",
     });
   };
 
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
-    
-    setProfile(null);
-    setRole(null);
-    
+
     toast({
       title: "Signed out",
-      description: "You have been signed out successfully.",
+      description: "You have been signed out.",
     });
   };
 
   const refetchProfile = async () => {
-    if (user) {
-      await fetchProfile(user.id);
-    }
+    if (user) await fetchProfile(user.id);
   };
 
   const refetchRoles = async () => {
-    if (user) {
-      await fetchRole(user.id);
-    }
+    if (user) await fetchRoles(user.id);
   };
 
-  const hasRole = (checkRole: AppRole) => roles.includes(checkRole);
+  const hasRole = useCallback((checkRole: AppRole) => roles.includes(checkRole), [roles]);
 
-  const value = {
+  const loading = !sessionReady || (!!user && loadedFor !== user.id);
+
+  const value: AuthContextType = {
     user,
     session,
     profile,
@@ -181,15 +186,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signOut,
     refetchProfile,
     refetchRoles,
-    isAdmin: role === "admin",
-    isMechanic: roles.includes("mechanic"),
-    isClient: role === "client" || role === null,
+    isAdmin: hasRole("admin"),
+    isMechanic: hasRole("mechanic"),
+    isClient: !!user && isClientRoles(roles),
     hasRole,
+    home: getRoleHome(roles),
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const context = useContext(AuthContext);
   if (context === undefined) {

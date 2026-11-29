@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useLocation, type Location } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Wrench, Mail, Lock, User, ArrowRight, Loader2, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,12 +9,17 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { canAccessPath } from "@/lib/roles";
+import { site } from "@/config/site";
+
+const errorMessage = (error: unknown, fallback: string) =>
+  error instanceof Error && error.message ? error.message : fallback;
 
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
-  const { signIn, signUp, role } = useAuth();
+  const { signIn, signUp, user, roles, loading, home } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [loginData, setLoginData] = useState({ email: "", password: "" });
   const [signupData, setSignupData] = useState({
@@ -25,13 +30,19 @@ export default function Login() {
     confirmPassword: "",
   });
 
-  const from = (location.state as any)?.from?.pathname || "/";
+  const fromLocation = (location.state as { from?: Location } | null)?.from;
+  const fromPath = fromLocation
+    ? `${fromLocation.pathname}${fromLocation.search ?? ""}${fromLocation.hash ?? ""}`
+    : null;
 
-  const getRedirectPath = (userRole: string | null) => {
-    if (userRole === "admin") return "/admin";
-    if (userRole === "mechanic") return "/mechanic";
-    return from === "/login" ? "/" : from;
-  };
+  // Redirect once the user AND their roles are loaded (also covers a
+  // signed-in user opening /login, and a successful sign-up with a session):
+  // back to where they came from if their role may open it, else their home.
+  useEffect(() => {
+    if (loading || !user) return;
+    const target = fromPath && canAccessPath(fromPath, roles) ? fromPath : home;
+    navigate(target, { replace: true });
+  }, [loading, user, roles, home, fromPath, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,14 +50,11 @@ export default function Login() {
     
     try {
       await signIn(loginData.email, loginData.password);
-      // Small delay to let role fetch complete
-      setTimeout(() => {
-        navigate(getRedirectPath(role));
-      }, 500);
-    } catch (error: any) {
+      // The effect above redirects once roles have loaded.
+    } catch (error) {
       toast({
         title: "Login Failed",
-        description: error.message || "Invalid email or password",
+        description: errorMessage(error, "Invalid email or password"),
         variant: "destructive",
       });
     } finally {
@@ -70,11 +78,12 @@ export default function Login() {
     
     try {
       await signUp(signupData.email, signupData.password, signupData.name, signupData.phone);
-      navigate("/");
-    } catch (error: any) {
+      // New accounts are clients: the effect above sends them to `from`
+      // (if a client may open it) or the client home (/orders).
+    } catch (error) {
       toast({
         title: "Signup Failed",
-        description: error.message || "Could not create account",
+        description: errorMessage(error, "Could not create account"),
         variant: "destructive",
       });
     } finally {
@@ -97,7 +106,7 @@ export default function Login() {
             <Wrench className="w-6 h-6 text-primary-foreground" />
           </div>
           <div className="text-center">
-            <h1 className="font-bold text-xl">Call A Mechanic</h1>
+            <h1 className="font-bold text-xl">{site.name}</h1>
             <p className="text-xs text-muted-foreground">24/7 Auto Service</p>
           </div>
         </div>
